@@ -64,6 +64,12 @@
     pause: '<rect x="7" y="5.5" width="3" height="13" rx="0.8"/><rect x="14" y="5.5" width="3" height="13" rx="0.8"/>',
     play: '<path d="M8 5.5v13l10.5-6.5z"/>',
     lock: '<rect x="5" y="10.5" width="14" height="9.5" rx="1.5"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/>',
+    list: '<path d="M4 6h16M4 12h16M4 18h16"/>',
+    grid: '<rect x="4" y="4" width="7" height="7" rx="1"/><rect x="13" y="4" width="7" height="7" rx="1"/><rect x="4" y="13" width="7" height="7" rx="1"/><rect x="13" y="13" width="7" height="7" rx="1"/>',
+    video: '<rect x="3" y="6" width="13" height="12" rx="1.5"/><path d="m16 10.5 5-3v9l-5-3"/>',
+    image: '<rect x="3.5" y="4.5" width="17" height="15" rx="1.5"/><circle cx="9" cy="10" r="1.6"/><path d="m4 18 5.5-5.5 4 4 2.5-2.5 4.5 4.5"/>',
+    audio: '<path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/>',
+    file: '<path d="M13.5 3H6.5A1.5 1.5 0 0 0 5 4.5v15A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5v-11z"/><path d="M13.5 3v5.5H19"/>',
   };
   function icon(name) {
     const el = h('span', { class: 'icon', 'aria-hidden': 'true' });
@@ -84,6 +90,25 @@
     if (s < 90) return `${Math.max(1, Math.round(s))} s`;
     if (s < 5400) return `${Math.round(s / 60)} min`;
     return `${Math.floor(s / 3600)} h ${Math.round((s % 3600) / 60)} min`;
+  }
+
+  /** Art einer Datei nach Endung, für das Symbol ohne Vorschau. */
+  function fileKind(item) {
+    if (item.kind === 'folder') return 'open';
+    if (/\.(mp4|m4v|mov|mxf|braw|r3d|ari|webm|mkv|avi|mts|m2ts|crm|3gp)$/i.test(item.name)) return 'video';
+    if (/\.(jpe?g|png|webp|gif|heic|heif|avif|tiff?|bmp|dng|cr[23]|nef|arw|raf|psd)$/i.test(item.name)) return 'image';
+    if (/\.(wav|mp3|aiff?|m4a|flac|ogg|bwf)$/i.test(item.name)) return 'audio';
+    return 'file';
+  }
+  const fmtClock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+
+  /** Bildfläche einer Kachel: Vorschau oder Symbol, bei Videos die Länge. */
+  function thumbCell(item) {
+    const cell = h('span', { class: 'c-thumb' });
+    if (item.thumb) cell.append(h('img', { src: item.thumb, alt: '', loading: 'lazy', draggable: 'false' }));
+    else cell.append(icon(fileKind(item)));
+    if (item.duration) cell.append(h('span', { class: 'c-thumb__badge' }, fmtClock(item.duration)));
+    return cell;
   }
 
   /* ---------- Toast ---------- */
@@ -177,7 +202,17 @@
   const state = {
     view: 'files', folderId: null, path: [], items: [], sel: new Set(), anchor: null,
     trash: [], trashDays: 30, openUploads: [], links: { shares: [], requests: [] },
+    layout: readLayout(),
   };
+
+  function readLayout() {
+    try { return localStorage.getItem('transfer-layout') === 'grid' ? 'grid' : 'list'; } catch { return 'list'; }
+  }
+  function setLayout(layout) {
+    state.layout = layout;
+    try { localStorage.setItem('transfer-layout', layout); } catch { /* nur Komfort */ }
+    render();
+  }
 
   function parseHash() {
     const hash = location.hash.replace(/^#/, '') || '/';
@@ -301,9 +336,11 @@
       h('span', { class: 'c-check' }, h('input', { type: 'checkbox', 'aria-label': 'Alle auswählen', id: 'check-all',
         checked: state.items.length > 0 && state.sel.size === state.items.length })),
       h('span', {}, 'Name'), h('span', { class: 'c-size' }, 'Größe'), h('span', { class: 'c-date' }, 'Geändert'), h('span', { class: 'c-actions' }));
+    list.classList.toggle('is-grid', state.layout === 'grid');
     const rows = state.items.map((item) => h('div', {
       class: rowClass(item), draggable: 'true', dataset: { id: String(item.id), kind: item.kind },
     },
+      thumbCell(item),
       h('span', { class: 'c-check' }, h('input', { type: 'checkbox', checked: state.sel.has(item.id), 'aria-label': `${item.name} auswählen` })),
       h('span', { class: 'c-name' }, nameCell(item, true), linkMarks(item)),
       h('span', { class: 'c-size' }, sizeCell(item)),
@@ -317,6 +354,7 @@
 
   function renderTrash() {
     const list = $('list');
+    list.classList.remove('is-grid');
     const head = h('div', { class: 'row row--head row--trash' },
       h('span', { class: 'c-check' }, h('input', { type: 'checkbox', id: 'check-all', 'aria-label': 'Alle auswählen',
         checked: state.trash.length > 0 && state.sel.size === state.trash.length })),
@@ -396,6 +434,8 @@
     const items = currentItems();
     $('selbar').classList.toggle('is-empty', !sel.length);
     $('sel-clear').hidden = !sel.length;
+    $('layout').hidden = state.view !== 'files';
+    for (const b of $('layout').querySelectorAll('button')) b.classList.toggle('is-on', b.dataset.layout === state.layout);
     if (!sel.length) {
       const size = items.reduce((n, i) => n + i.size, 0);
       $('sel-count').textContent = items.length ? `${items.length} ${items.length === 1 ? 'Eintrag' : 'Einträge'} · ${fmtSize(size)}` : '';
@@ -753,6 +793,7 @@
 
   function renderLinks() {
     const { shares, requests } = state.links;
+    $('list').classList.remove('is-grid');
     const section = (title, kind, rows, empty) => h('section', { class: 'links' },
       h('h2', { class: 'links__head' }, title, h('span', { class: 'muted' }, rows.length ? ` ${rows.length}` : '')),
       rows.length ? rows.map((l) => linkRow(kind, l)) : h('p', { class: 'hint' }, empty));
@@ -765,7 +806,13 @@
   /* ---------- Uploads ---------- */
 
   let reloadTimer = 0;
+  let previewTimer = 0;
   const uploader = new window.Uploader.Uploader(api, {
+    sendPreview: (id, blob, meta) => window.Uploader.postPreview(`/admin/api/preview?id=${id}`, cfg.csrf, blob, meta),
+    onPreview: () => {
+      clearTimeout(previewTimer);
+      previewTimer = setTimeout(() => { if (state.view === 'files' && !dlg.open && !dragIds) load(true); }, 1500);
+    },
     onChange: renderQueue,
     onFileDone: () => {
       clearTimeout(reloadTimer);
@@ -1007,6 +1054,10 @@
   });
 
   $('sel-clear').addEventListener('click', () => { state.sel.clear(); syncSelection(); });
+  for (const b of $('layout').querySelectorAll('button')) {
+    b.append(icon(b.dataset.layout));
+    b.addEventListener('click', () => setLayout(b.dataset.layout));
+  }
   $('btn-newfolder').addEventListener('click', newFolder);
   $('btn-request').addEventListener('click', () => {
     const cur = state.path[state.path.length - 1];

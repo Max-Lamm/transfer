@@ -27,6 +27,7 @@ function handle_folder_get(?int $id, bool $foldersOnly): never {
         folder_require($id);
         $items = folder_list($id, $foldersOnly);
         if (!$foldersOnly) {
+            $items = previews_attach($items);
             // Markierung in der Liste: freigegeben bzw. Upload-Link aktiv.
             $ids      = array_column($items, 'id');
             $shared   = array_flip(shared_node_ids($ids));
@@ -120,6 +121,10 @@ function handle_upload_abort(int $id): never {
         upload_abort($id);
         return ['ok' => true];
     });
+}
+
+function handle_preview(int $id): never {
+    api_run(fn() => ['stored' => preview_store($id, preview_body(), preview_meta_from_query(), 'preview_put_s3')]);
 }
 
 /* ---------- Links ---------- */

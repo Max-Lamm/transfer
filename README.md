@@ -16,7 +16,11 @@ Herunterladen (`/s/…`) und Upload-Seiten für Externe (`/u/…`).
 | Downloads | Pull Zone `dl.maxlamm.de`, Token Authentication, Dateiname per Edge Rule |
 
 **Ablage:** Jede Datei liegt bei Bunny unter einem festen Key
-`f/<zufall>/<name>`. Ordner, Namen und Kopien stehen nur in SQLite.
+`f/<zufall>-<name>`, Vorschaubilder unter `p/<zufall>.jpg`. Ordner, Namen
+und Kopien stehen nur in SQLite. Bei Bunny gibt es also nur die zwei Ordner
+`f/` und `p/`, keine leeren Ordner nach dem Löschen. (Bis Ende Oktober 2026
+hieß das Schema `f/<zufall>/<name>`. Leere Ordner von damals lassen sich im
+Bunny-Dashboard einmal von Hand löschen.)
 Verschieben, Umbenennen und Kopieren kosten bei Bunny deshalb nichts, eine
 Kopie zeigt auf dieselbe Datei. Erst wenn keine Datei mehr auf ein Objekt
 zeigt, löscht der Server es bei Bunny.
@@ -58,6 +62,15 @@ Menge, mit Zeitpunkt, ohne IP. Eine Upload-Seite kann eine Höchstmenge
 haben. Läuft der Link während eines Uploads ab, darf dieser noch fertig
 werden.
 
+**Vorschaubilder:** Der Browser erzeugt sie beim Hochladen selbst, aus dem
+Bild oder einem Frame bei 20 % der Länge (höchstens 5 s) des Videos,
+höchstens 640 px, als JPEG. Er schickt sie an den Server, der sie unter
+`p/<zufall>.jpg` bei Bunny ablegt und an die Datei hängt; dazu Auflösung
+und Videolänge. Was der Browser nicht dekodieren kann (RAW, BRAW, ProRes in
+Chrome; Safari auf dem Mac kann ProRes meist), bekommt ein Symbol.
+Dateien von vor dieser Funktion haben keine Vorschau. Auf der Upload-Seite
+darf eine Sitzung nur für ihre eigenen Uploads eine Vorschau schicken.
+
 S3 bei Bunny ist laut Doku *Public Preview*: <https://bunny.net/docs/storage/s3>.
 Grenzen: 10.000 Stücke pro Datei, Multipart-Sitzungen verfallen nach 10
 Tagen, presigned URLs höchstens 7 Tage, 1 Gbit/s pro Zone, CORS fest auf `*`.
@@ -74,6 +87,7 @@ server/
   files.php          Ordner, Dateien, Kopieren, Verschieben, Papierkorb, Aufräumen bei Bunny
   uploads.php        Multipart-Uploads anlegen, signieren, abschließen
   shares.php         Links zum Herunterladen und Upload-Seiten
+  previews.php       Vorschaubilder annehmen, ablegen, an Listen hängen
   admin.php          Admin-Endpunkte
   public.php         Kundenseiten /s/… und /u/…: Passwort, Liste, Download, Upload
   cron.php           nächtliches Aufräumen (nur CLI)
@@ -166,6 +180,10 @@ verwirft Uploads, die seit 9 Tagen offen sind (Bunny verwirft sie nach 10).
   Geteilte Einträge tragen in der Liste ein kleines Link-Symbol.
 - **Upload-Link:** im Ordner oben „Upload-Link“ oder Rechtsklick auf einen
   Ordner, „Upload-Link …“. Optional mit Höchstmenge in GB.
+- **Kacheln:** Umschalter rechts in der Leiste über der Liste. Auf der
+  Kundenseite schaltet die Ansicht automatisch auf Kacheln, sobald es
+  Vorschaubilder gibt; ein Klick aufs Bild zeigt es groß, Pfeiltasten
+  blättern.
 - **Links:** Übersicht aller Links mit Zählern. Kopieren, öffnen,
   bearbeiten, beenden, löschen. Löschen entfernt nur den Link, nie Dateien.
   Wird ein Ordner endgültig gelöscht, verschwinden seine Upload-Links mit.

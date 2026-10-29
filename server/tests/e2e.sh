@@ -26,6 +26,11 @@ head -c $((3 * 1024 * 1024)) /dev/urandom > "$D/Karte/A001/c2.mov"
 : > "$D/Karte/A001/leer.txt"
 echo junk > "$D/Karte/.DS_Store"
 head -c $((90 * 1024 * 1024 + 99)) /dev/urandom > "$D/gross.mov"
+# Echte Medien für die Vorschaubilder: ein JPEG (PHP-GD) und ein kurzes WebM
+# (ffmpeg, VP8 kann auch das Chromium von Playwright).
+mkdir -p "$D/Bilder"
+php -r '$i = imagecreatetruecolor(1200, 800); imagefilledrectangle($i, 0, 0, 600, 800, imagecolorallocate($i, 232, 85, 78)); imagejpeg($i, $argv[1]);' "$D/Bilder/foto.jpg"
+ffmpeg -loglevel error -f lavfi -i testsrc=duration=3:size=640x360:rate=25 -c:v libvpx -b:v 300k "$D/Bilder/clip.webm"
 
 # Jedes Stück wartet 150 ms, damit Pause greift.
 FAKE_S3_DIR="$TMP/s3" FAKE_S3_PUT_DELAY_MS=150 PHP_CLI_SERVER_WORKERS=6 \

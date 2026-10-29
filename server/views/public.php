@@ -75,11 +75,18 @@ $title = match ($view) {
   </div>
   <div class="pub__bar">
     <nav class="crumbs crumbs--small" id="crumbs" aria-label="Pfad"></nav>
-    <button class="btn" id="dl-all" hidden></button>
+    <span class="pub__tools">
+      <button class="btn" id="dl-all" hidden></button>
+      <span class="layout" id="layout" role="group" aria-label="Ansicht" hidden>
+        <button class="ibtn" type="button" data-layout="list" aria-label="Liste" data-tip="Liste"></button>
+        <button class="ibtn" type="button" data-layout="grid" aria-label="Kacheln" data-tip="Kacheln"></button>
+      </span>
+    </span>
   </div>
   <div class="list" id="list" aria-label="Dateien"></div>
   <p class="hint" id="hint"></p>
 </main>
+<div class="viewer" id="viewer" hidden role="dialog" aria-label="Vorschau"></div>
 <div class="toast" id="toast" role="status" hidden></div>
 
 <?php else: ?>

@@ -63,6 +63,10 @@
     <span class="selbar__count" id="sel-count"></span>
     <span class="selbar__actions" id="sel-actions"></span>
     <button class="linkbtn" id="sel-clear">Auswahl aufheben</button>
+    <span class="layout" id="layout" role="group" aria-label="Ansicht">
+      <button class="ibtn" type="button" data-layout="list" aria-label="Liste" data-tip="Liste"></button>
+      <button class="ibtn" type="button" data-layout="grid" aria-label="Kacheln" data-tip="Kacheln"></button>
+    </span>
   </div>
 
   <div class="list" id="list" tabindex="0" aria-label="Dateien"></div>

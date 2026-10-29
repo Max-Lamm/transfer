@@ -21,6 +21,7 @@ require __DIR__ . '/../cdn.php';
 require __DIR__ . '/../files.php';
 require __DIR__ . '/../uploads.php';
 require __DIR__ . '/../shares.php';
+require __DIR__ . '/../previews.php';
 
 $pass = 0;
 $fail = 0;
@@ -271,6 +272,36 @@ check('Grenze entfernt', null, request_get((int)$rRow['id'])['max_bytes']);
 nodes_trash([$inbox]);
 trash_purge([$inbox]);
 check('Ordner endgültig gelöscht: Link weg', null, request_by_slug($req['slug']));
+
+echo "\nVorschaubilder\n";
+$img = imagecreatetruecolor(320, 180);
+ob_start(); imagejpeg($img, null, 80); $jpeg = ob_get_clean();
+$put = [];
+$putFn = function (string $k, string $b) use (&$put) { $put[$k] = strlen($b); };
+$pv = folder_create(null, 'Vorschau');
+$v1 = add_file($pv, 'clip.mp4', 5000);
+check('gespeichert', true, preview_store($v1['id'], $jpeg, ['w' => '3840', 'h' => '2160', 'duration' => '12.345'], $putFn));
+check('bei Bunny abgelegt unter p/', 1, count(array_filter(array_keys($put), fn($k) => preg_match('#^p/[0-9a-f]{16}\.jpg$#', $k))));
+check('zweite Vorschau für denselben Blob wird ignoriert', false, preview_store($v1['id'], $jpeg, [], $putFn));
+nodes_copy([$v1['id']], $pv);
+$items = previews_attach(folder_list($pv));
+check('Kopie zeigt dieselbe Vorschau', 2, count(array_filter($items, fn($i) => isset($i['thumb']))));
+check('Metadaten', [3840, 2160, 12.35], [$items[0]['w'], $items[0]['h'], $items[0]['duration']]);
+check('Vorschau-URL signiert über die Pull Zone', true, str_starts_with($items[0]['thumb'], 'https://dl/p/') && str_contains($items[0]['thumb'], 'token=HS256-'));
+throws('kein JPEG', 400, fn() => preview_store($v1['id'], 'GIF89a....', [], $putFn));
+$big = imagecreatetruecolor(2000, 100);
+ob_start(); imagejpeg($big); $bigJpeg = ob_get_clean();
+throws('zu groß in Pixeln', 400, fn() => preview_store($v1['id'], $bigJpeg, [], $putFn));
+throws('Ordner hat keine Vorschau', 400, fn() => preview_store($pv, $jpeg, [], $putFn));
+$blobKey = db_one('SELECT b.key FROM blobs b JOIN nodes n ON n.blob_id = b.id WHERE n.id = :id', [':id' => $v1['id']])['key'];
+nodes_trash([$pv]);
+trash_purge([$pv]);
+$deleted = [];
+files_gc_blobs(function (string $k) use (&$deleted) { $deleted[] = $k; });
+$pKey = array_key_first($put);
+check('beim Löschen: erst Vorschau, dann Datei bei Bunny', true,
+    in_array($pKey, $deleted, true) && array_search($pKey, $deleted, true) < array_search($blobKey, $deleted, true));
+check('Zeile in previews weg', 0, (int)db_one('SELECT COUNT(*) c FROM previews')['c']);
 
 array_map('unlink', glob("$tmp/*"));
 rmdir($tmp);

@@ -99,7 +99,9 @@ function upload_start(?int $parent, string $relPath, int $size, string $mime, in
     if ($admit !== null) {
         $admit($size);
     }
-    $key = 'f/' . bin2hex(random_bytes(8)) . '/' . key_safe_name(end($segments));
+    // Flach, ohne Ordner pro Datei: Bunny Storage legt Ordner wirklich an und
+    // lässt sie leer stehen, wenn die Datei gelöscht wird.
+    $key = 'f/' . bin2hex(random_bytes(8)) . '-' . key_safe_name(end($segments));
     if ($size === 0) {
         s3_request('PUT', $key, [], '', ['content-type' => $mime]);
         $node = upload_finish_tree($key, $parent, $segments, 0, $mime);

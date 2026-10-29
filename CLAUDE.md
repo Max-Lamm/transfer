@@ -14,7 +14,7 @@ bash server/tests/e2e.sh      # Playwright gegen Fake-S3, erwartet "ALLES OK"
 ## Gotchas
 
 - **SigV4 ist von Hand gebaut** (`server/s3.php`). Nach Änderungen an Kodierung oder Sortierung beide Tests laufen lassen: `unit.php` prüft gegen die AWS-Doku-Beispiele, `fake_s3.php` rechnet jede Signatur nach, die wirklich durch Browser und HTTP ging.
-- **Storage-Keys** bestehen nur aus `[A-Za-z0-9._/-]` (`key_safe_name`, `valid_key`). Deshalb braucht weder S3-Pfad noch CDN-Token eine Sonderbehandlung für Umlaute. Den echten Dateinamen trägt `dl=` in der Download-URL.
+- **Storage-Keys** bestehen nur aus `[A-Za-z0-9._/-]` (`key_safe_name`, `valid_key`). Deshalb braucht weder S3-Pfad noch CDN-Token eine Sonderbehandlung für Umlaute. Den echten Dateinamen trägt `dl=` in der Download-URL. Keys sind flach (`f/<zufall>-<name>`, `p/<zufall>.jpg`), keine Unterordner: Bunny Storage lässt leere Ordner nach dem Löschen stehen.
 - **ETag** liest der Browser bei Bunny zwar (live geprüft), der Abschluss holt die ETags trotzdem serverseitig per ListParts. So hängt nichts am Browser.
 - **Blobs vs. Nodes**: Ein Blob ist ein Objekt bei Bunny, ein Node eine Datei oder ein Ordner im Baum. Kopien teilen Blobs. Bei Bunny gelöscht wird nur über `files_gc_blobs()`, erst remote, dann die Zeile, nie umgekehrt.
 - **Papierkorb**: `trashed_at` sitzt nur am obersten gelöschten Node, alles darunter gilt über `node_is_live()` als gelöscht. Der Unique-Index auf Namen schließt gelöschte oberste Nodes aus.

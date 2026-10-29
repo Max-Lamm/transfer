@@ -405,17 +405,22 @@ function trash_purge(?array $ids, int $olderThanDays = 0): int {
 }
 
 /**
- * Löscht Blobs ohne Datei: erst bei Bunny, dann in der Datenbank. Scheitert
- * Bunny, bleibt die Zeile stehen und der nächste Lauf versucht es wieder.
- * So bleibt nie eine Datei bei Bunny ohne Eintrag zurück.
+ * Löscht Blobs ohne Datei: erst bei Bunny (Vorschau, dann Datei), dann in
+ * der Datenbank. Scheitert Bunny, bleibt die Zeile stehen und der nächste
+ * Lauf versucht es wieder. So bleibt nie eine Datei bei Bunny ohne Eintrag
+ * zurück. Die Zeile in previews fällt per Fremdschlüssel mit weg.
  * Gibt die Zahl der gelöschten Blobs zurück.
  */
 function files_gc_blobs(callable $deleteRemote, int $limit = 200): int {
-    $orphans = db_all('SELECT b.id, b.key FROM blobs b WHERE NOT EXISTS (SELECT 1 FROM nodes n WHERE n.blob_id = b.id) LIMIT :l',
+    $orphans = db_all('SELECT b.id, b.key, p.key AS preview FROM blobs b LEFT JOIN previews p ON p.blob_id = b.id
+                       WHERE NOT EXISTS (SELECT 1 FROM nodes n WHERE n.blob_id = b.id) LIMIT :l',
         [':l' => $limit]);
     $done = 0;
     foreach ($orphans as $b) {
         try {
+            if ($b['preview'] !== null) {
+                $deleteRemote($b['preview']);
+            }
             $deleteRemote($b['key']);
         } catch (Throwable $e) {
             error_log('transfer: Blob ' . $b['key'] . ' nicht gelöscht: ' . $e->getMessage());

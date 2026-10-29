@@ -127,7 +127,7 @@ function public_api(string $kind, string $slug, string $route, string $method): 
     $in = [];
     if ($method === 'POST') {
         require_csrf();
-        $in = read_json_body();
+        $in = $route === '/api/preview' ? [] : read_json_body();
     }
     if ($route === '/unlock' && $method === 'POST') {
         public_unlock($kind, $row, $in);
@@ -146,15 +146,29 @@ function public_api(string $kind, string $slug, string $route, string $method): 
         };
     } else {
         $source = request_source($row);
+        // Eine Vorschau darf nur die Sitzung schicken, die die Datei hochgeladen hat.
+        $own = function (array $out) use ($row) {
+            if (!empty($out['node']['id'])) {
+                $_SESSION['uploaded'][$row['slug']][] = (int)$out['node']['id'];
+            }
+            return $out;
+        };
         if ($route === '/api/uploads' && $method === 'POST') {
-            api_run(fn() => request_upload_start($row,
-                (string)($in['relPath'] ?? ''), (int)($in['size'] ?? -1), (string)($in['type'] ?? ''), (int)($in['lastModified'] ?? 0)));
+            api_run(fn() => $own(request_upload_start($row,
+                (string)($in['relPath'] ?? ''), (int)($in['size'] ?? -1), (string)($in['type'] ?? ''), (int)($in['lastModified'] ?? 0))));
+        }
+        if ($route === '/api/preview' && $method === 'POST') {
+            $id = (int)($_GET['id'] ?? 0);
+            if (!in_array($id, $_SESSION['uploaded'][$row['slug']] ?? [], true)) {
+                json_fail(403, 'Nicht erlaubt');
+            }
+            api_run(fn() => ['stored' => preview_store($id, preview_body(), preview_meta_from_query(), 'preview_put_s3')]);
         }
         if ($method === 'POST' && preg_match('#^/api/uploads/(\d+)/(sign|complete|abort)$#', $route, $m)) {
             $id = (int)$m[1];
             match ($m[2]) {
                 'sign'     => api_run(fn() => upload_sign($id, $in['parts'] ?? [], $source)),
-                'complete' => api_run(fn() => request_upload_complete($row, $id)),
+                'complete' => api_run(fn() => $own(request_upload_complete($row, $id))),
                 'abort'    => api_run(function () use ($id, $source) {
                     upload_abort($id, $source);
                     return ['ok' => true];

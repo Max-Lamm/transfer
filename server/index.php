@@ -8,6 +8,7 @@ require_once __DIR__ . '/cdn.php';
 require_once __DIR__ . '/files.php';
 require_once __DIR__ . '/uploads.php';
 require_once __DIR__ . '/shares.php';
+require_once __DIR__ . '/previews.php';
 require_once __DIR__ . '/admin.php';
 require_once __DIR__ . '/public.php';
 
@@ -60,7 +61,8 @@ if (str_starts_with($path, '/admin/api/')) {
         require_csrf();
     }
     $route = substr($path, strlen('/admin/api'));
-    $in    = $method === 'POST' ? read_json_body() : [];
+    // Die Vorschau kommt als JPEG, nicht als JSON.
+    $in    = $method === 'POST' && $route !== '/preview' ? read_json_body() : [];
 
     match (true) {
         $route === '/folder'   && $method === 'GET'  => handle_folder_get(opt_folder_id($_GET['id'] ?? null), false),
@@ -77,6 +79,7 @@ if (str_starts_with($path, '/admin/api/')) {
         $route === '/uploads'  && $method === 'GET'  => handle_uploads_list(),
         $route === '/uploads'  && $method === 'POST' => handle_upload_start($in),
         $route === '/links'    && $method === 'GET'  => handle_links_list(),
+        $route === '/preview'  && $method === 'POST' => handle_preview((int)($_GET['id'] ?? 0)),
         $route === '/shares'   && $method === 'POST' => handle_share_create($in),
         $route === '/requests' && $method === 'POST' => handle_request_create($in),
         default => null,

@@ -407,6 +407,68 @@ a.btn { text-decoration: none; }
 .upl .queue__list { max-height: 50vh; }
 .upl.is-done { border-color: rgba(232, 85, 78, 0.5); }
 
+/* ---------- Kacheln ---------- */
+
+.c-thumb { display: none; }
+.layout { display: inline-flex; gap: 2px; margin-left: auto; }
+.layout .ibtn.is-on { color: var(--text-white); background: var(--bg-raised); }
+#sel-clear + .layout { margin-left: 0.5rem; }
+
+.list.is-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 1.25rem 1rem; padding-top: 1.25rem;
+}
+.list.is-grid .row {
+  position: relative; display: flex; flex-direction: column; align-items: stretch; gap: 0.15rem;
+  padding: 0.45rem; border: 1px solid transparent; border-radius: 6px;
+}
+.list.is-grid .row.row--head { display: none; }
+.list.is-grid .row.is-selected { border-color: var(--accent); }
+.list.is-grid .row.is-drop { box-shadow: inset 0 0 0 2px var(--accent); }
+.list.is-grid .c-thumb {
+  position: relative; display: grid; place-items: center; aspect-ratio: 16 / 10; margin-bottom: 0.4rem;
+  background: var(--bg-dark); border-radius: 4px; overflow: hidden; color: var(--text-light);
+}
+.list.is-grid .c-thumb img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; display: block; }
+.list.is-grid .c-thumb .icon svg { width: 34px; height: 34px; stroke-width: 1.2; }
+.list.is-grid .row--folder .c-thumb { color: var(--text); }
+.c-thumb__badge {
+  position: absolute; right: 6px; bottom: 6px; padding: 0.05rem 0.4rem; border-radius: 3px;
+  background: rgba(0, 0, 0, 0.7); color: var(--text-white); font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums;
+}
+.list.is-grid .c-check { position: absolute; top: 0.85rem; left: 0.85rem; z-index: 2; opacity: 0; transition: opacity var(--transition); }
+.list.is-grid .row:hover .c-check, .list.is-grid .row.is-selected .c-check { opacity: 1; }
+.list.is-grid .c-name { font-size: 13px; }
+.list.is-grid .c-size { font-size: 12px; }
+.list.is-grid .c-date { display: none; }
+.list.is-grid .c-actions {
+  position: absolute; top: 0.8rem; right: 0.8rem; z-index: 2; gap: 0; border-radius: 4px; background: rgba(20, 20, 20, 0.85);
+}
+.list.is-grid .row--pub.row--folder .c-actions { display: none; }
+.list.is-grid .row--pub .c-actions { position: static; background: none; justify-content: flex-start; margin-top: 0.35rem; }
+
+/* Kundenseite: Kacheln und größere Ansicht */
+.pub__tools { display: flex; align-items: center; gap: 0.75rem; margin-left: auto; }
+.pub__tools .layout { margin-left: 0; }
+.c-thumb--zoom { cursor: zoom-in; }
+.c-thumb__link { display: grid; place-items: center; width: 100%; height: 100%; color: inherit; }
+.list.is-grid .row--pub { padding: 0; }
+.list.is-grid .row--pub:hover { background: none; }
+.list.is-grid .row--pub .c-actions .btn--small { padding: 0.3rem 0.6rem; font-size: 0.78rem; }
+.viewer {
+  position: fixed; inset: 0; z-index: 50; display: flex; flex-direction: column;
+  background: rgba(10, 10, 10, 0.96);
+}
+.viewer__stage { flex: 1; min-height: 0; display: grid; place-items: center; padding: 1rem; }
+.viewer__stage img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 3px; }
+.viewer__bar {
+  display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; padding: 0.8rem 16px;
+  border-top: 1px solid var(--border); font-size: 14px;
+}
+.viewer__name { color: var(--text-white); font-weight: 600; overflow-wrap: anywhere; }
+.viewer__btns { display: flex; gap: 0.5rem; margin-left: auto; }
+.viewer__count { position: absolute; top: 12px; left: 16px; font-size: 13px; }
+body.is-viewing { overflow: hidden; }
+
 /* ---------- Footer wie auf maxlamm.de ---------- */
 
 body.pub { display: flex; flex-direction: column; }
@@ -439,7 +501,11 @@ body.pub > main { flex-grow: 1; }
 @media (max-width: 720px) {
   .row { grid-template-columns: 28px minmax(0, 1fr) auto 36px; }
   .row--pub { grid-template-columns: minmax(0, 1fr) 140px; }
+  .list.is-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem 0.75rem; }
+  .list.is-grid .row--pub .c-actions .btn--small { font-size: 0; gap: 0; padding: 0.35rem 0.5rem; }
   .pub__bar { flex-direction: column; align-items: stretch; }
+  .pub__tools { margin-left: 0; }
+  .pub__tools #dl-all { flex: 1; }
   .pub__bar .crumb { font-size: 0.8rem; }
   .row--pub .c-size { display: none; }
   .lrow { grid-template-columns: minmax(0, 1fr); }

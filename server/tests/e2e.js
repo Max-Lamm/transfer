@@ -328,10 +328,18 @@ let shot = async () => {};
   await cp.setInputFiles('#pick-files', path.join(dataDir, 'Karte/A001/c1.mov'));
   await cp.waitForFunction(() => /^Fertig/.test(document.getElementById('q-title').textContent), null, { timeout: 30000 });
   ok('Externer Upload fertig');
+  const foreign = await cp.evaluate(async () => (await fetch(window.TRANSFER.base + '/api/preview?id=1', {
+    method: 'POST', headers: { 'Content-Type': 'image/jpeg', 'X-CSRF-Token': window.TRANSFER.csrf }, body: 'x' })).status);
+  expect(foreign === 403, 'Upload-Seite: Vorschau nur für eigene Uploads', String(foreign));
+  const pBefore = objects().filter((o) => o.includes('/p/')).length;
+  await cp.setInputFiles('#pick-files', path.join(dataDir, 'Bilder/foto.jpg'));
+  await cp.waitForFunction(() => /^Fertig · 2/.test(document.getElementById('q-title').textContent), null, { timeout: 30000 });
+  for (let i = 0; i < 100 && objects().filter((o) => o.includes('/p/')).length === pBefore; i++) await cp.waitForTimeout(100);
+  expect(objects().filter((o) => o.includes('/p/')).length === pBefore + 1, 'Upload-Seite: Vorschau für eigenes Foto');
   await page.goto(base + '/admin#/');
   await waitNames(['Lieferung']);
   await row('Lieferung').locator('[data-open]').click();
-  expect(await waitNames(['Karte', 'c1.mov', 'c2.mov']), 'externe Datei liegt im Zielordner', (await names()).join());
+  expect(await waitNames(['Karte', 'c1.mov', 'c2.mov', 'foto.jpg']), 'externe Dateien liegen im Zielordner', (await names()).join());
   const up = objects().find((o) => o.endsWith('c1.mov') && md5(o) === md5(path.join(dataDir, 'Karte/A001/c1.mov')));
   expect(!!up, 'externe Datei byte-identisch bei Fake-Bunny');
   const adminUploads = await page.request.get(base + '/admin/api/uploads');
@@ -343,13 +351,48 @@ let shot = async () => {};
   await page.fill('#lk-limit', '0.022');
   await page.click('#dlg button[type=submit]');
   await page.waitForFunction(() => /Gespeichert/.test(document.getElementById('toast').textContent));
-  expect(/1 Datei · 21 MB von 22 MB/.test(await page.locator('.lrow[data-kind=u]').innerText()), 'Upload-Link zählt Dateien und Menge',
+  expect(/2 Dateien · 21 MB von 22 MB/.test(await page.locator('.lrow[data-kind=u]').innerText()), 'Upload-Link zählt Dateien und Menge',
     await page.locator('.lrow[data-kind=u]').innerText());
   await cp.reload();
   await cp.setInputFiles('#pick-files', path.join(dataDir, 'Karte/A001/c2.mov'));
   await cp.waitForFunction(() => /nicht übertragen/.test(document.getElementById('q-title').textContent));
   expect(/vereinbarte Menge/.test(await cp.innerText('#q-list')), 'Grenze greift auf der Upload-Seite');
   await cust.close();
+
+  /* Vorschaubilder und Kacheln */
+  await page.goto(base + '/admin#/');
+  await waitNames(['Lieferung']);
+  const previewsBefore = objects().filter((o) => /\/p\/[0-9a-f]{16}\.jpg$/.test(o)).length;
+  await page.setInputFiles('#pick-dir', path.join(dataDir, 'Bilder'));
+  await queueDone();
+  await waitNames(['Bilder', 'Lieferung']);
+  await row('Bilder').locator('[data-open]').click();
+  await page.waitForFunction(() => document.querySelectorAll('#list .c-thumb img').length === 2, null, { timeout: 20000 })
+    .then(() => ok('Vorschau für Bild und Video erzeugt'), async () => fail('Vorschaubilder fehlen: ' + await page.locator('#list .c-thumb img').count()));
+  expect(objects().filter((o) => /\/p\/[0-9a-f]{16}\.jpg$/.test(o)).length === previewsBefore + 2, 'Vorschaubilder bei Fake-Bunny unter p/');
+  expect(objects().every((o) => !/\/f\/[^/]+\//.test(o)), 'Keys flach, keine Ordner pro Datei', objects().filter((o) => /\/f\/[^/]+\//.test(o)).join());
+  await page.click('#layout [data-layout=grid]');
+  expect(await page.locator('#list.is-grid').count() === 1, 'Kachelansicht');
+  const badge = await page.locator('#list .c-thumb__badge').innerText().catch(() => '');
+  expect(badge === '0:03', 'Video zeigt seine Länge', badge);
+  await page.click('#layout [data-layout=list]');
+  await row('clip.webm').click();
+  await selAction('Teilen');
+  await page.click('#dlg button[type=submit]');
+  await page.waitForSelector('#lk-url');
+  const url4 = await page.inputValue('#lk-url');
+  await page.locator('#dlg .btn', { hasText: 'Schließen' }).click();
+  const cust2 = await browser.newContext();
+  const cp2 = await cust2.newPage();
+  cp2.setDefaultTimeout(8000);
+  await cp2.goto(url4.replace('https://transfer.maxlamm.de', base));
+  await cp2.waitForSelector('#list .row');
+  expect(await cp2.locator('#list.is-grid .c-thumb img').count() === 1, 'Kundenseite: mit Vorschau gleich als Kacheln');
+  await cp2.locator('#list .c-thumb img').click();
+  await cp2.waitForSelector('#viewer:not([hidden]) img');
+  await cp2.keyboard.press('Escape');
+  expect(await cp2.locator('#viewer').isHidden(), 'größere Ansicht öffnet und schließt');
+  await cust2.close();
 
   /* Rechte */
   const anon = await browser.newPage();

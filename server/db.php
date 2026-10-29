@@ -6,13 +6,14 @@ declare(strict_types=1);
  * config.php), sonst wäre sie samt Passwort-Hashes herunterladbar.
  *
  * Datenmodell:
- *   blobs   eine Datei bei Bunny (unveränderlicher Key f/<id>/<name>)
+ *   blobs   eine Datei bei Bunny (unveränderlicher Key f/<zufall>-<name>)
  *   nodes   Ordner und Dateien als Baum. Eine Datei zeigt auf einen Blob,
  *           mehrere Dateien dürfen denselben Blob teilen (Kopie). Ein Blob
  *           ohne Datei wird bei Bunny gelöscht (files_gc_blobs).
  *   uploads offene Multipart-Uploads
  *   shares, share_items  Links zum Herunterladen und was sie freigeben
  *   requests             Upload-Seiten für Externe, je ein Zielordner
+ *   previews             Vorschaubild je Blob
  *
  * Papierkorb: trashed_at sitzt nur am obersten gelöschten Knoten. Alles
  * darunter gilt über den Vorfahren als gelöscht.
@@ -59,6 +60,17 @@ CREATE TABLE IF NOT EXISTS uploads (
     created_at  TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS uploads_fp ON uploads(fingerprint);
+
+-- Vorschaubild je Blob (siehe previews.php). width/height/duration gehören
+-- zur Originaldatei, nicht zum Vorschaubild.
+CREATE TABLE IF NOT EXISTS previews (
+    blob_id    INTEGER PRIMARY KEY REFERENCES blobs(id) ON DELETE CASCADE,
+    key        TEXT UNIQUE NOT NULL,
+    width      INTEGER,
+    height     INTEGER,
+    duration   REAL,
+    created_at TEXT NOT NULL
+);
 
 -- Links. Wird ein Knoten endgültig gelöscht, fällt er aus den Freigaben,
 -- ein Upload-Link verschwindet mit seinem Ordner.

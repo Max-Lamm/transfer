@@ -256,7 +256,7 @@ function share_list(array $share, ?int $folderId): array {
     $home  = count($roots) === 1 && $roots[0]['kind'] === 'folder' ? (int)$roots[0]['id'] : null;
     if ($folderId === null && $home === null) {
         $totals = folder_totals(array_column(array_filter($roots, fn($r) => $r['kind'] === 'folder'), 'id'));
-        return ['path' => [], 'items' => array_map(fn($r) => node_public($r, $totals), $roots)];
+        return ['path' => [], 'items' => previews_attach(array_map(fn($r) => node_public($r, $totals), $roots))];
     }
     $folderId ??= $home;
     $path = share_resolve($share, $folderId);
@@ -268,7 +268,7 @@ function share_list(array $share, ?int $folderId): array {
     }
     return [
         'path'  => array_map(fn($n) => ['id' => (int)$n['id'], 'name' => $n['name']], $path),
-        'items' => folder_list($folderId),
+        'items' => previews_attach(folder_list($folderId)),
     ];
 }
 

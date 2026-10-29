@@ -435,7 +435,12 @@ a.btn { text-decoration: none; }
   position: absolute; right: 6px; bottom: 6px; padding: 0.05rem 0.4rem; border-radius: 3px;
   background: rgba(0, 0, 0, 0.7); color: var(--text-white); font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums;
 }
-.list.is-grid .c-check { position: absolute; top: 0.85rem; left: 0.85rem; z-index: 2; opacity: 0; transition: opacity var(--transition); }
+/* Auf der Kachel nur Auswahl (links) und „mehr“ (rechts). Alle Aktionen
+   kommen über das Menü oder die Leiste, sonst lägen sie über der Auswahl. */
+.list.is-grid .c-check {
+  position: absolute; top: 0.8rem; left: 0.8rem; z-index: 2; padding: 0.4rem; border-radius: 4px;
+  background: rgba(20, 20, 20, 0.85); opacity: 0; transition: opacity var(--transition);
+}
 .list.is-grid .row:hover .c-check, .list.is-grid .row.is-selected .c-check { opacity: 1; }
 .list.is-grid .c-name { font-size: 13px; }
 .list.is-grid .c-size { font-size: 12px; }
@@ -443,6 +448,8 @@ a.btn { text-decoration: none; }
 .list.is-grid .c-actions {
   position: absolute; top: 0.8rem; right: 0.8rem; z-index: 2; gap: 0; border-radius: 4px; background: rgba(20, 20, 20, 0.85);
 }
+.list.is-grid .row .c-actions .ibtn:not(.ibtn--more) { display: none; }
+.list.is-grid .row .c-actions .ibtn--more { display: inline-grid; }
 .list.is-grid .row--pub.row--folder .c-actions { display: none; }
 .list.is-grid .row--pub .c-actions { position: static; background: none; justify-content: flex-start; margin-top: 0.35rem; }
 

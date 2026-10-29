@@ -373,6 +373,13 @@ let shot = async () => {};
   expect(objects().every((o) => !/\/f\/[^/]+\//.test(o)), 'Keys flach, keine Ordner pro Datei', objects().filter((o) => /\/f\/[^/]+\//.test(o)).join());
   await page.click('#layout [data-layout=grid]');
   expect(await page.locator('#list.is-grid').count() === 1, 'Kachelansicht');
+  await row('clip.webm').hover();
+  expect(await row('clip.webm').locator('.ibtn--more').isVisible() && !(await row('clip.webm').locator('.ibtn[data-action=download]').isVisible()),
+    'Kachel: nur „mehr“ statt Symbolreihe');
+  await row('clip.webm').locator('.ibtn--more').click();
+  await page.waitForSelector('.ctx:not([hidden])');
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape');
   const badge = await page.locator('#list .c-thumb__badge').innerText().catch(() => '');
   expect(badge === '0:03', 'Video zeigt seine Länge', badge);
   await page.click('#layout [data-layout=list]');

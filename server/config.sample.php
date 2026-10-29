@@ -6,6 +6,16 @@ return [
     //   php -r 'echo password_hash("dein-passwort", PASSWORD_DEFAULT), "\n";'
     'ADMIN_PASSWORD_HASH' => 'HIER_DEN_password_hash_EINTRAGEN',
 
+    // Pepper für die IP-Hashes im Login-Rate-Limit. Erzeugen mit: openssl rand -hex 32
+    'SERVER_SECRET' => 'HIER_EINEN_LANGEN_ZUFALLSSTRING_EINTRAGEN',
+
+    // SQLite-Datenbank, AUSSERHALB des DocumentRoots. Der Ordner wird bei
+    // Bedarf angelegt.
+    'DB_PATH' => '/home/maxlamm/transfer-data/transfer.sqlite',
+
+    // Tage, die Gelöschtes im Papierkorb bleibt, bevor es auch bei Bunny weg ist.
+    'TRASH_DAYS' => 30,
+
     // Bunny Storage, S3-Schnittstelle (Storage → Zone → „Access“):
     //   Access Key ID     = Name der Storage Zone
     //   Secret Access Key = Passwort der Storage Zone (nicht das Read-only-Passwort)

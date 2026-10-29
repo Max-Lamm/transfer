@@ -6,7 +6,7 @@ declare(strict_types=1);
    ============================================================ */
 
 const CONFIG_REQUIRED = [
-    'ADMIN_PASSWORD_HASH', 'S3_HOST', 'S3_REGION', 'STORAGE_ZONE', 'STORAGE_PASSWORD', 'CDN_HOST', 'CDN_TOKEN_KEY',
+    'ADMIN_PASSWORD_HASH', 'SERVER_SECRET', 'DB_PATH', 'S3_HOST', 'S3_REGION', 'STORAGE_ZONE', 'STORAGE_PASSWORD', 'CDN_HOST', 'CDN_TOKEN_KEY',
 ];
 
 /** Fehlende oder noch mit Platzhalter („HIER_…“) belegte Schlüssel. */
@@ -29,6 +29,7 @@ function config(): array {
     if ($missing) {
         fail_plain(500, 'config.php unvollständig: ' . implode(', ', $missing));
     }
+    $loaded['TRASH_DAYS'] ??= 30;
     return $cfg = $loaded;
 }
 
@@ -110,9 +111,11 @@ function require_admin(): void {
 
 function login(string $password): bool {
     start_session();
+    if (rate_limit_exceeded('login', 10, 900)) {
+        json_fail(429, 'Zu viele Fehlversuche, bitte 15 Minuten warten.');
+    }
     if (!password_verify($password, (string)config()['ADMIN_PASSWORD_HASH'])) {
-        // Bremse gegen Durchprobieren. Das echte Rate-Limit mit SQLite kommt mit der App.
-        sleep(2);
+        rate_limit_count('login', 900);
         return false;
     }
     session_regenerate_id(true);
@@ -144,4 +147,34 @@ function require_csrf(): void {
     if ($expected === '' || $provided === '' || !hash_equals($expected, $provided)) {
         json_fail(401, 'Ungültiges CSRF-Token, bitte die Seite neu laden.');
     }
+}
+
+/* ============================================================
+   Rate-Limit (Muster aus video-review)
+
+   Gespeichert wird nur ein gepfefferter Hash der IP, und alte Zeilen
+   fallen beim nächsten Zugriff weg.
+   ============================================================ */
+
+function rate_bucket(string $scope): string {
+    return hash('sha256', $scope . '|' . ($_SERVER['REMOTE_ADDR'] ?? '') . '|' . config()['SERVER_SECRET']);
+}
+
+function rate_window(int $windowSeconds): int {
+    return intdiv(time(), $windowSeconds) * $windowSeconds;
+}
+
+/** Nur prüfen. Gezählt wird getrennt, damit erfolgreiche Logins nicht mitzählen. */
+function rate_limit_exceeded(string $scope, int $max, int $windowSeconds): bool {
+    $window = rate_window($windowSeconds);
+    db_run('DELETE FROM rate_limit WHERE window_start < :cutoff', [':cutoff' => $window - $windowSeconds]);
+    $row = db_one('SELECT count FROM rate_limit WHERE bucket = :b AND window_start = :w',
+        [':b' => rate_bucket($scope), ':w' => $window]);
+    return (int)($row['count'] ?? 0) >= $max;
+}
+
+function rate_limit_count(string $scope, int $windowSeconds): void {
+    db_run('INSERT INTO rate_limit (bucket, window_start, count) VALUES (:b, :w, 1)
+            ON CONFLICT(bucket, window_start) DO UPDATE SET count = count + 1',
+        [':b' => rate_bucket($scope), ':w' => rate_window($windowSeconds)]);
 }

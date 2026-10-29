@@ -77,8 +77,10 @@ check('Tilde bleibt', 'a~b', s3_uri_encode('a~b'));
 check('Schrägstrich im Pfad bleibt', 'a/b%2Bc', s3_uri_encode('a/b+c', false));
 
 echo "\nStückgröße\n";
-check('5 GB → 64 MB', 64 * 1024 * 1024, s3_part_size(5 * 1024 ** 3));
-check('50 GB → 64 MB (800 Stücke)', 64 * 1024 * 1024, s3_part_size(50 * 1024 ** 3));
+check('5 GB → 16 MB', 16 * 1024 * 1024, s3_part_size(5 * 1024 ** 3));
+check('50 GB → 16 MB (3200 Stücke)', 16 * 1024 * 1024, s3_part_size(50 * 1024 ** 3));
+check('156 GB → 16 MB (knapp unter 10.000)', 16 * 1024 * 1024, s3_part_size(156 * 1024 ** 3));
+check('200 GB → 32 MB', 32 * 1024 * 1024, s3_part_size(200 * 1024 ** 3));
 check('1 TB → 128 MB', 128 * 1024 * 1024, s3_part_size(1024 ** 4));
 
 echo "\nXML\n";
@@ -111,7 +113,7 @@ check('Key: Leerzeichen', false, valid_key('probe/a b/c', 'probe/'));
 
 echo "\nKonfiguration\n";
 check('Platzhalter erkannt', ['STORAGE_PASSWORD', 'CDN_TOKEN_KEY'], config_missing_keys([
-    'ADMIN_PASSWORD_HASH' => 'x', 'S3_HOST' => 'h', 'S3_REGION' => 'de', 'STORAGE_ZONE' => 'z',
+    'ADMIN_PASSWORD_HASH' => 'x', 'SERVER_SECRET' => 's', 'DB_PATH' => '/x', 'S3_HOST' => 'h', 'S3_REGION' => 'de', 'STORAGE_ZONE' => 'z',
     'STORAGE_PASSWORD' => 'HIER_X', 'CDN_HOST' => 'dl',
 ]));
 

@@ -21,7 +21,7 @@ declare(strict_types=1);
 
 const S3_MAX_PARTS     = 10000;
 const S3_MIN_PART_SIZE = 5 * 1024 * 1024;   // S3-Minimum für alle Stücke außer dem letzten
-const S3_PART_SIZE     = 64 * 1024 * 1024;  // Standard: 50 GB ≈ 800 Stücke
+const S3_PART_SIZE     = 16 * 1024 * 1024;  // bei 40 Mbit/s ≈ 13 s pro Stück, reicht bis 160 GB
 const S3_MAX_PRESIGN   = 7 * 24 * 3600;
 
 /** Fehler der S3-Schnittstelle. $status ist der HTTP-Status, 0 bei Netzwerkfehlern. */
@@ -181,7 +181,11 @@ function s3_xml(string $raw): ?SimpleXMLElement {
 
 /* ---------- Multipart ---------- */
 
-/** Stückgröße so, dass die Datei in höchstens 10.000 Stücke passt. */
+/**
+ * 16 MB, verdoppelt erst, wenn die Datei sonst über 10.000 Stücke käme
+ * (ab 160 GB). Kleine Stücke halten den Verlust bei Abbruch klein, und bei
+ * dieser Größe kostet der Overhead pro Anfrage nichts Messbares.
+ */
 function s3_part_size(int $fileSize): int {
     $size = S3_PART_SIZE;
     while ((int)ceil($fileSize / $size) > S3_MAX_PARTS) {

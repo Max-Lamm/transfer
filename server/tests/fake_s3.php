@@ -121,12 +121,17 @@ if ($mp !== '' && (!is_dir($mp) || file_get_contents("$mp/key") !== $key)) {
 if ($method === 'PUT' && $mp !== '') {
     $n = (int)$query['partNumber'];
     $in = fopen('php://input', 'rb');
-    $tmp = "$mp/$n.tmp";
+    $tmp = "$mp/$n." . getmypid() . '.tmp';
     $outF = fopen($tmp, 'wb');
-    stream_copy_to_stream($in, $outF);
+    $got = stream_copy_to_stream($in, $outF);
     fclose($outF);
     if ($delay) {
         usleep($delay * 1000);
+    }
+    // Abgerissene Anfrage: wie bei echtem S3 kein halbes Stück speichern.
+    if ($got !== (int)($_SERVER['CONTENT_LENGTH'] ?? -1)) {
+        unlink($tmp);
+        s3err(400, 'IncompleteBody');
     }
     rename($tmp, "$mp/$n");
     header('ETag: "' . md5_file("$mp/$n") . '"');
@@ -135,10 +140,14 @@ if ($method === 'PUT' && $mp !== '') {
 
 if ($method === 'GET' && $mp !== '') {
     $xml = '<ListPartsResult xmlns="http://s3.amazonaws.com/doc/2006-03-01/"><IsTruncated>false</IsTruncated>';
-    $nums = array_map('intval', array_filter(scandir($mp), fn($f) => ctype_digit($f)));
+    $nums = array_map('intval', array_values(array_filter(scandir($mp), fn($f) => ctype_digit($f))));
     sort($nums);
     foreach ($nums as $n) {
-        $xml .= "<Part><PartNumber>$n</PartNumber><ETag>\"" . md5_file("$mp/$n") . "\"</ETag><Size>" . filesize("$mp/$n") . "</Size></Part>";
+        // Ein paralleler Abbruch kann das Stück gerade weggeräumt haben.
+        $sum = @md5_file("$mp/$n");
+        if ($sum !== false) {
+            $xml .= "<Part><PartNumber>$n</PartNumber><ETag>\"$sum\"</ETag><Size>" . filesize("$mp/$n") . "</Size></Part>";
+        }
     }
     out(200, $xml . '</ListPartsResult>');
 }
@@ -168,6 +177,12 @@ if ($method === 'DELETE' && $mp !== '') {
     array_map('unlink', glob("$mp/*"));
     rmdir($mp);
     out(204);
+}
+
+if ($method === 'PUT') {
+    @mkdir(dirname($obj), 0777, true);
+    file_put_contents($obj, file_get_contents('php://input'));
+    out(200);
 }
 
 if ($method === 'HEAD') {

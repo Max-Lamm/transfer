@@ -1,0 +1,35 @@
+RewriteEngine On
+RewriteBase /
+
+Options -Indexes
+
+# Ein Host. html/ ist der gemeinsame Fallback-DocumentRoot des Uberspace,
+# dieses Verzeichnis wäre sonst auch unter anderen Hosts erreichbar.
+RewriteCond %{HTTP_HOST} !^transfer\.maxlamm\.de$ [NC]
+RewriteRule ^(.*)$ https://transfer.maxlamm.de/$1 [R=301,L]
+
+# config.php enthält Passwort-Hash und Bunny-Zugangsdaten.
+<Files "config.php">
+    Require all denied
+</Files>
+
+# Jede .php außer index.php ist ein Include, kein Einstiegspunkt.
+RewriteRule ^(core|s3|cdn|probe|config|config\.sample)\.php$ - [R=404,L]
+RewriteRule ^(views|tests)/ - [R=404,L]
+
+# Dateien und Ordner mit führendem Punkt nie ausliefern.
+RewriteRule (^|/)\. - [F,L]
+
+<IfModule mod_headers.c>
+    <FilesMatch "\.(js|css)$">
+        Header set Cache-Control "no-cache"
+    </FilesMatch>
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set Referrer-Policy "no-referrer"
+</IfModule>
+
+# Front-Controller. Der REQUEST_URI-Ausschluss verhindert die Redirect-
+# Schleife mit proxy:fcgi auf dem Uberspace (siehe video-review/.htaccess).
+RewriteCond %{REQUEST_URI} !^/index\.php$
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteRule ^(.*)$ index.php [QSA,L]

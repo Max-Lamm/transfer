@@ -1,0 +1,10 @@
+# Enthält Passwort-Hash und Bunny-Zugangsdaten, gehört nie ins Repo.
+server/config.php
+
+# Lokale Testdaten
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+
+.DS_Store
+.claude/*

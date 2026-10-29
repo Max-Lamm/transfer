@@ -1,0 +1,22 @@
+<?php
+// Diese Datei nach config.php kopieren (steht in .gitignore) und ausfüllen.
+// Auf dem Server: chmod 600 config.php
+return [
+    // Erzeugen mit:
+    //   php -r 'echo password_hash("dein-passwort", PASSWORD_DEFAULT), "\n";'
+    'ADMIN_PASSWORD_HASH' => 'HIER_DEN_password_hash_EINTRAGEN',
+
+    // Bunny Storage, S3-Schnittstelle (Storage → Zone → „Access“):
+    //   Access Key ID     = Name der Storage Zone
+    //   Secret Access Key = Passwort der Storage Zone (nicht das Read-only-Passwort)
+    // Das Passwort bleibt auf dem Server. Der Browser bekommt nur
+    // presigned URLs für einzelne Upload-Stücke.
+    'S3_HOST'          => 'de-s3.storage.bunnycdn.com',
+    'S3_REGION'        => 'de',
+    'STORAGE_ZONE'     => 'HIER_ZONENNAME_EINTRAGEN',
+    'STORAGE_PASSWORD' => 'HIER_ZONENPASSWORT_EINTRAGEN',
+
+    // Pull Zone für Downloads (CDN → Pull Zone → Security → Token Authentication).
+    'CDN_HOST'      => 'dl.maxlamm.de',
+    'CDN_TOKEN_KEY' => 'HIER_TOKEN_KEY_EINTRAGEN',
+];

@@ -206,12 +206,17 @@ throws('Datei als Ordner', 400, fn() => share_list($mRow, $f2['id']));
 add_file($final, 'nachgereicht.mp4', 1);
 check('später hinzugefügt erscheint (live)', ['film.mp4', 'nachgereicht.mp4', 'trailer.mp4'], array_column(share_list($mRow, $final)['items'], 'name'));
 nodes_trash([$raw]);
-check('im Papierkorb: nicht mehr sichtbar', ['Final'], array_column(share_list($mRow, null)['items'], 'name'));
+check('im Papierkorb: nicht mehr sichtbar (der übrige Ordner geht direkt auf)', ['film.mp4', 'nachgereicht.mp4', 'trailer.mp4'], array_column(share_list($mRow, null)['items'], 'name'));
 throws('im Papierkorb: Inhalt nicht erreichbar', 404, fn() => share_list($mRow, $a1));
 check('fehlt in der Verwaltung', 1, share_public($mRow)['missing']);
 trash_restore([$raw]);
 check('wiederhergestellt: wieder da', ['Final', 'Rohmaterial'], array_column(share_list($mRow, null)['items'], 'name'));
 check('Markierung in der Liste', [$final], shared_node_ids([$final, $sp]));
+$one  = share_by_slug(share_create([$raw], [])['slug']);
+check('ein Ordner freigegeben: oberste Ebene ist sein Inhalt', ['A001'], array_column(share_list($one, null)['items'], 'name'));
+check('ein Ordner freigegeben: Pfad ohne den Ordner selbst', ['A001'], array_column(share_list($one, $a1)['path'], 'name'));
+check('ein Ordner freigegeben: der Ordner selbst ist die Wurzel', [], share_list($one, $raw)['path']);
+share_delete((int)$one['id']);
 
 echo "\nFreigaben bearbeiten\n";
 check('Version vorher', 1, (int)$mRow['password_version']);

@@ -279,9 +279,8 @@ let shot = async () => {};
 
   await cp.goto(local(url2));
   await cp.waitForSelector('#list .row[data-id]');
-  expect(await custNames() === 'Karte', 'Ordnerfreigabe ohne Passwort', await custNames());
-  await cp.locator('#list a.name', { hasText: 'Karte' }).click();
-  await cp.waitForFunction(() => document.getElementById('crumbs').textContent.includes('Karte'));
+  expect(await custNames() === 'A001', 'ein geteilter Ordner zeigt gleich seinen Inhalt', await custNames());
+  expect(await cp.locator('#crumbs').isHidden(), 'ohne Pfadzeile auf oberster Ebene');
   await cp.locator('#list a.name', { hasText: 'A001' }).click();
   await cp.waitForFunction(() => document.getElementById('crumbs').textContent.includes('A001'));
   expect(await custNames() === 'c1.mov,c2.mov,leer.txt', 'Kunde öffnet Unterordner', await custNames());

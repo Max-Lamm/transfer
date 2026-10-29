@@ -46,7 +46,8 @@ mit und wird mitsigniert.
 
 **Links:** Ein Link zum Herunterladen gibt eine oder mehrere Dateien und
 Ordner frei. Ordner sind live: Was später dazukommt, sieht der Kunde auch,
-was im Papierkorb liegt, nicht. Eine Upload-Seite lädt in einen festen
+was im Papierkorb liegt, nicht. Ist genau ein Ordner geteilt, sieht der
+Kunde gleich dessen Inhalt. Eine Upload-Seite lädt in einen festen
 Ordner, ihre Uploads laufen getrennt von denen der Verwaltung (`source`
 `request:<id>`), und was schon im Ordner liegt, sieht der Externe nicht.
 Beide Arten: 16 Zeichen langer Zufalls-Slug, optional Passwort, Ablaufdatum
@@ -76,7 +77,7 @@ server/
   admin.php          Admin-Endpunkte
   public.php         Kundenseiten /s/… und /u/…: Passwort, Liste, Download, Upload
   cron.php           nächtliches Aufräumen (nur CLI)
-  views/admin.php, views/public.php
+  views/admin.php, views/public.php, views/footer.php (wie auf maxlamm.de)
   assets/            admin.js, uploader.js, public.js, login.js, style.css, Schriften, Logo
   .htaccess
   config.sample.php

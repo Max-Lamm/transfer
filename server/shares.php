@@ -246,16 +246,25 @@ function share_resolve(array $share, int $nodeId): array {
     throw new FileError('Nicht gefunden', 404);
 }
 
-/** Was der Kunde sieht: oberste Ebene ($folderId null) oder ein Ordner darin. */
+/**
+ * Was der Kunde sieht: oberste Ebene ($folderId null) oder ein Ordner darin.
+ * Gibt die Freigabe genau einen Ordner frei, ist dieser Ordner die oberste
+ * Ebene. Sonst müsste der Kunde erst auf den einzigen Eintrag klicken.
+ */
 function share_list(array $share, ?int $folderId): array {
-    if ($folderId === null) {
-        $roots  = share_roots((int)$share['id']);
+    $roots = share_roots((int)$share['id']);
+    $home  = count($roots) === 1 && $roots[0]['kind'] === 'folder' ? (int)$roots[0]['id'] : null;
+    if ($folderId === null && $home === null) {
         $totals = folder_totals(array_column(array_filter($roots, fn($r) => $r['kind'] === 'folder'), 'id'));
         return ['path' => [], 'items' => array_map(fn($r) => node_public($r, $totals), $roots)];
     }
+    $folderId ??= $home;
     $path = share_resolve($share, $folderId);
     if (end($path)['id'] !== $folderId || node_get($folderId)['kind'] !== 'folder') {
         throw new FileError('Kein Ordner');
+    }
+    if ($home !== null) {
+        array_shift($path);
     }
     return [
         'path'  => array_map(fn($n) => ['id' => (int)$n['id'], 'name' => $n['name']], $path),

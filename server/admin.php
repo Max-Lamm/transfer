@@ -5,8 +5,8 @@ declare(strict_types=1);
  * Admin-Endpunkte (JSON). index.php prüft Login und CSRF vorher.
  */
 
-/** Fehler aus files.php und s3.php als JSON ausgeben. */
-function admin_run(callable $fn): never {
+/** Fehler aus files.php und s3.php als JSON ausgeben. Auch für die öffentlichen Seiten. */
+function api_run(callable $fn): never {
     try {
         json_out($fn());
     } catch (FileError $e) {
@@ -23,35 +23,47 @@ function opt_folder_id(mixed $v): ?int {
 }
 
 function handle_folder_get(?int $id, bool $foldersOnly): never {
-    admin_run(function () use ($id, $foldersOnly) {
+    api_run(function () use ($id, $foldersOnly) {
         folder_require($id);
-        return ['id' => $id, 'path' => folder_path($id), 'items' => folder_list($id, $foldersOnly)];
+        $items = folder_list($id, $foldersOnly);
+        if (!$foldersOnly) {
+            // Markierung in der Liste: freigegeben bzw. Upload-Link aktiv.
+            $ids      = array_column($items, 'id');
+            $shared   = array_flip(shared_node_ids($ids));
+            $requests = array_flip(request_folder_ids($ids));
+            foreach ($items as &$item) {
+                $item['shared']  = isset($shared[$item['id']]);
+                $item['request'] = isset($requests[$item['id']]);
+            }
+            unset($item);
+        }
+        return ['id' => $id, 'path' => folder_path($id), 'items' => $items];
     });
 }
 
 function handle_folder_create(array $in): never {
-    admin_run(fn() => ['id' => folder_create(opt_folder_id($in['parentId'] ?? null), (string)($in['name'] ?? ''))]);
+    api_run(fn() => ['id' => folder_create(opt_folder_id($in['parentId'] ?? null), (string)($in['name'] ?? ''))]);
 }
 
 function handle_rename(array $in): never {
-    admin_run(fn() => ['name' => node_rename((int)($in['id'] ?? 0), (string)($in['name'] ?? ''))]);
+    api_run(fn() => ['name' => node_rename((int)($in['id'] ?? 0), (string)($in['name'] ?? ''))]);
 }
 
 function handle_move(array $in): never {
-    admin_run(fn() => ['moved' => nodes_move(clean_ids($in['ids'] ?? []), opt_folder_id($in['targetId'] ?? null))]);
+    api_run(fn() => ['moved' => nodes_move(clean_ids($in['ids'] ?? []), opt_folder_id($in['targetId'] ?? null))]);
 }
 
 function handle_copy(array $in): never {
-    admin_run(fn() => ['copied' => nodes_copy(clean_ids($in['ids'] ?? []), opt_folder_id($in['targetId'] ?? null))]);
+    api_run(fn() => ['copied' => nodes_copy(clean_ids($in['ids'] ?? []), opt_folder_id($in['targetId'] ?? null))]);
 }
 
 function handle_trash(array $in): never {
-    admin_run(fn() => ['trashed' => nodes_trash(clean_ids($in['ids'] ?? []))]);
+    api_run(fn() => ['trashed' => nodes_trash(clean_ids($in['ids'] ?? []))]);
 }
 
 /** Beim Öffnen des Papierkorbs räumt der Server auch gleich Abgelaufenes weg. */
 function handle_trash_list(): never {
-    admin_run(function () {
+    api_run(function () {
         if (trash_purge(null, (int)config()['TRASH_DAYS'])) {
             files_gc_blobs('s3_delete', 50);
         }
@@ -60,18 +72,18 @@ function handle_trash_list(): never {
 }
 
 function handle_restore(array $in): never {
-    admin_run(fn() => ['restored' => trash_restore(clean_ids($in['ids'] ?? []))]);
+    api_run(fn() => ['restored' => trash_restore(clean_ids($in['ids'] ?? []))]);
 }
 
 function handle_purge(array $in): never {
-    admin_run(function () use ($in) {
+    api_run(function () use ($in) {
         $purged = ($in['all'] ?? false) === true ? trash_purge(null, 0) : trash_purge(clean_ids($in['ids'] ?? []));
         return ['purged' => $purged, 'blobsDeleted' => files_gc_blobs('s3_delete', 200)];
     });
 }
 
 function handle_download(array $in): never {
-    admin_run(function () use ($in) {
+    api_run(function () use ($in) {
         $node = node_require_live((int)($in['id'] ?? 0));
         if ($node['kind'] !== 'file') {
             throw new FileError('Ordner lassen sich nicht direkt herunterladen');
@@ -82,11 +94,11 @@ function handle_download(array $in): never {
 }
 
 function handle_uploads_list(): never {
-    admin_run(fn() => ['uploads' => uploads_open()]);
+    api_run(fn() => ['uploads' => uploads_open()]);
 }
 
 function handle_upload_start(array $in): never {
-    admin_run(fn() => upload_start(
+    api_run(fn() => upload_start(
         opt_folder_id($in['parentId'] ?? null),
         (string)($in['relPath'] ?? ''),
         (int)($in['size'] ?? -1),
@@ -96,16 +108,52 @@ function handle_upload_start(array $in): never {
 }
 
 function handle_upload_sign(int $id, array $in): never {
-    admin_run(fn() => upload_sign($id, $in['parts'] ?? []));
+    api_run(fn() => upload_sign($id, $in['parts'] ?? []));
 }
 
 function handle_upload_complete(int $id): never {
-    admin_run(fn() => upload_complete($id));
+    api_run(fn() => upload_complete($id));
 }
 
 function handle_upload_abort(int $id): never {
-    admin_run(function () use ($id) {
+    api_run(function () use ($id) {
         upload_abort($id);
+        return ['ok' => true];
+    });
+}
+
+/* ---------- Links ---------- */
+
+function handle_links_list(): never {
+    api_run(fn() => ['shares' => shares_list(), 'requests' => requests_list()]);
+}
+
+function handle_share_create(array $in): never {
+    api_run(fn() => ['share' => share_create(clean_ids($in['ids'] ?? []), $in)]);
+}
+
+function handle_share_update(int $id, array $in): never {
+    api_run(fn() => ['share' => share_update($id, $in)]);
+}
+
+function handle_share_delete(int $id): never {
+    api_run(function () use ($id) {
+        share_delete($id);
+        return ['ok' => true];
+    });
+}
+
+function handle_request_create(array $in): never {
+    api_run(fn() => ['request' => request_create((int)($in['folderId'] ?? 0), $in)]);
+}
+
+function handle_request_update(int $id, array $in): never {
+    api_run(fn() => ['request' => request_update($id, $in)]);
+}
+
+function handle_request_delete(int $id): never {
+    api_run(function () use ($id) {
+        request_delete($id);
         return ['ok' => true];
     });
 }

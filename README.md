@@ -4,8 +4,8 @@ File-Sharing für Footage und finale Videos unter <https://transfer.maxlamm.de>.
 Dateien liegen in Bunny Storage, Downloads laufen signiert über die Pull Zone
 `dl.maxlamm.de`. Seite und Datenbank liegen auf dem Uberspace.
 
-Stand: **Schritt 2, Dateiverwaltung** unter `/admin`. Teilen und
-Upload-Seite für Externe folgen als Schritt 3.
+Stand: **Schritt 3.** Dateiverwaltung unter `/admin`, Links zum
+Herunterladen (`/s/…`) und Upload-Seiten für Externe (`/u/…`).
 
 ## Architektur
 
@@ -44,6 +44,19 @@ ein Abbruch kostet also höchstens die vier laufenden Stücke (64 MB).
 Authentication V2, 10 Minuten gültig). Der Dateiname kommt als Parameter `dl`
 mit und wird mitsigniert.
 
+**Links:** Ein Link zum Herunterladen gibt eine oder mehrere Dateien und
+Ordner frei. Ordner sind live: Was später dazukommt, sieht der Kunde auch,
+was im Papierkorb liegt, nicht. Eine Upload-Seite lädt in einen festen
+Ordner, ihre Uploads laufen getrennt von denen der Verwaltung (`source`
+`request:<id>`), und was schon im Ordner liegt, sieht der Externe nicht.
+Beide Arten: 16 Zeichen langer Zufalls-Slug, optional Passwort, Ablaufdatum
+(Ende des Tages, Berliner Zeit), beenden und wieder aktivieren. Das Passwort
+gilt pro Browser-Sitzung. Ein neues Passwort meldet alle ab, die das alte
+eingegeben hatten. Gezählt werden Downloads bzw. hochgeladene Dateien und
+Menge, mit Zeitpunkt, ohne IP. Eine Upload-Seite kann eine Höchstmenge
+haben. Läuft der Link während eines Uploads ab, darf dieser noch fertig
+werden.
+
 S3 bei Bunny ist laut Doku *Public Preview*: <https://bunny.net/docs/storage/s3>.
 Grenzen: 10.000 Stücke pro Datei, Multipart-Sitzungen verfallen nach 10
 Tagen, presigned URLs höchstens 7 Tage, 1 Gbit/s pro Zone, CORS fest auf `*`.
@@ -59,17 +72,20 @@ server/
   cdn.php            Token-Signatur der Pull Zone, Dateinamen, Keys
   files.php          Ordner, Dateien, Kopieren, Verschieben, Papierkorb, Aufräumen bei Bunny
   uploads.php        Multipart-Uploads anlegen, signieren, abschließen
+  shares.php         Links zum Herunterladen und Upload-Seiten
   admin.php          Admin-Endpunkte
+  public.php         Kundenseiten /s/… und /u/…: Passwort, Liste, Download, Upload
   cron.php           nächtliches Aufräumen (nur CLI)
-  views/admin.php
-  assets/            admin.js, uploader.js, login.js, style.css, Schriften, Logo
+  views/admin.php, views/public.php
+  assets/            admin.js, uploader.js, public.js, login.js, style.css, Schriften, Logo
   .htaccess
   config.sample.php
   tests/
     unit.php         Offline: SigV4 gegen AWS-Beispiele, CDN-Token gegen Bunny-Vektoren
-    files_test.php   Dateilogik gegen eine frische SQLite-Datei
+    files_test.php   Dateilogik und Links gegen eine frische SQLite-Datei
     fake_s3.php      Fake-Bunny für den Browser-Test, prüft jede Signatur nach
-    e2e.sh, e2e.js   Playwright: Ordner-Upload, Pause/Reload/Fortsetzen, Drag & Drop, Papierkorb
+    e2e.sh, e2e.js   Playwright: Ordner-Upload, Pause/Reload/Fortsetzen, Drag & Drop, Papierkorb,
+                     Teilen mit Passwort, Kundenseite, Upload-Seite mit Grenze
 deploy.sh
 ```
 
@@ -144,3 +160,11 @@ verwirft Uploads, die seit 9 Tagen offen sind (Bunny verwirft sie nach 10).
   Mit gedrückter Wahltaste (⌥) wird kopiert. Oder über „Verschieben nach …“.
 - **Löschen:** Backspace/Entf oder „In den Papierkorb“, danach „Rückgängig“.
 - **Herunterladen:** Doppelklick auf eine Datei.
+- **Teilen:** Auswahl, dann das Link-Symbol oder Rechtsklick „Teilen …“.
+  Titel, Notiz, Passwort und Ablauf (Vorgabe 30 Tage) lassen sich setzen.
+  Geteilte Einträge tragen in der Liste ein kleines Link-Symbol.
+- **Upload-Link:** im Ordner oben „Upload-Link“ oder Rechtsklick auf einen
+  Ordner, „Upload-Link …“. Optional mit Höchstmenge in GB.
+- **Links:** Übersicht aller Links mit Zählern. Kopieren, öffnen,
+  bearbeiten, beenden, löschen. Löschen entfernt nur den Link, nie Dateien.
+  Wird ein Ordner endgültig gelöscht, verschwinden seine Upload-Links mit.

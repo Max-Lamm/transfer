@@ -11,6 +11,8 @@ declare(strict_types=1);
  *           mehrere Dateien dürfen denselben Blob teilen (Kopie). Ein Blob
  *           ohne Datei wird bei Bunny gelöscht (files_gc_blobs).
  *   uploads offene Multipart-Uploads
+ *   shares, share_items  Links zum Herunterladen und was sie freigeben
+ *   requests             Upload-Seiten für Externe, je ein Zielordner
  *
  * Papierkorb: trashed_at sitzt nur am obersten gelöschten Knoten. Alles
  * darunter gilt über den Vorfahren als gelöscht.
@@ -57,6 +59,46 @@ CREATE TABLE IF NOT EXISTS uploads (
     created_at  TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS uploads_fp ON uploads(fingerprint);
+
+-- Links. Wird ein Knoten endgültig gelöscht, fällt er aus den Freigaben,
+-- ein Upload-Link verschwindet mit seinem Ordner.
+CREATE TABLE IF NOT EXISTS shares (
+    id               INTEGER PRIMARY KEY,
+    slug             TEXT UNIQUE NOT NULL,
+    title            TEXT NOT NULL,
+    note             TEXT NOT NULL DEFAULT '',
+    password_hash    TEXT,
+    password_version INTEGER NOT NULL DEFAULT 1,
+    expires_at       TEXT,
+    revoked_at       TEXT,
+    download_count   INTEGER NOT NULL DEFAULT 0,
+    last_download_at TEXT,
+    created_at       TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS share_items (
+    share_id INTEGER NOT NULL REFERENCES shares(id) ON DELETE CASCADE,
+    node_id  INTEGER NOT NULL REFERENCES nodes(id) ON DELETE CASCADE,
+    PRIMARY KEY (share_id, node_id)
+);
+CREATE INDEX IF NOT EXISTS share_items_node ON share_items(node_id);
+
+CREATE TABLE IF NOT EXISTS requests (
+    id               INTEGER PRIMARY KEY,
+    slug             TEXT UNIQUE NOT NULL,
+    folder_id        INTEGER NOT NULL REFERENCES nodes(id) ON DELETE CASCADE,
+    title            TEXT NOT NULL,
+    note             TEXT NOT NULL DEFAULT '',
+    password_hash    TEXT,
+    password_version INTEGER NOT NULL DEFAULT 1,
+    expires_at       TEXT,
+    revoked_at       TEXT,
+    max_bytes        INTEGER,
+    upload_count     INTEGER NOT NULL DEFAULT 0,
+    upload_bytes     INTEGER NOT NULL DEFAULT 0,
+    last_upload_at   TEXT,
+    created_at       TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS requests_folder ON requests(folder_id);
 
 CREATE TABLE IF NOT EXISTS rate_limit (
     bucket       TEXT NOT NULL,

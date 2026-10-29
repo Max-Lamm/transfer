@@ -15,7 +15,7 @@ RewriteRule ^(.*)$ https://transfer.maxlamm.de/$1 [R=301,L]
 </FilesMatch>
 
 # Jede .php außer index.php ist ein Include, kein Einstiegspunkt.
-RewriteRule ^(core|db|s3|cdn|files|uploads|admin|cron|config|config\.sample)\.php$ - [R=404,L]
+RewriteRule ^(core|db|s3|cdn|files|uploads|shares|admin|public|cron|config|config\.sample)\.php$ - [R=404,L]
 RewriteRule ^(views|tests)/ - [R=404,L]
 
 # Dateien und Ordner mit führendem Punkt nie ausliefern.

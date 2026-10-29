@@ -66,9 +66,11 @@ function upload_done_parts(array $u): array {
 
 /**
  * Neuer Upload oder Fortsetzung. Leere Dateien legt der Server sofort selbst
- * an, denn ein Multipart-Upload ohne Stück gibt es bei S3 nicht.
+ * an, denn ein Multipart-Upload ohne Stück gibt es bei S3 nicht. $admit
+ * prüft einen neuen Upload vorab (Grenze der Upload-Seite) und wirft, wenn er
+ * nicht passt.
  */
-function upload_start(?int $parent, string $relPath, int $size, string $mime, int $lastModified, string $source = 'admin'): array {
+function upload_start(?int $parent, string $relPath, int $size, string $mime, int $lastModified, string $source = 'admin', ?callable $admit = null): array {
     folder_require($parent);
     $segments = clean_rel_path($relPath);
     $relPath  = implode('/', $segments);
@@ -93,6 +95,10 @@ function upload_start(?int $parent, string $relPath, int $size, string $mime, in
         }
     }
 
+    // Nur neue Uploads prüfen, eine Fortsetzung ist schon zugelassen.
+    if ($admit !== null) {
+        $admit($size);
+    }
     $key = 'f/' . bin2hex(random_bytes(8)) . '/' . key_safe_name(end($segments));
     if ($size === 0) {
         s3_request('PUT', $key, [], '', ['content-type' => $mime]);

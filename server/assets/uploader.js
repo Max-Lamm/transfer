@@ -22,8 +22,10 @@ window.Uploader = (() => {
   let seq = 0;
 
   class Uploader {
-    constructor(api, { onChange, onFileDone }) {
+    /** base: Upload-Endpunkte, im Admin /admin/api/uploads, auf der Upload-Seite /u/<slug>/api/uploads. */
+    constructor(api, { onChange, onFileDone, base = '/admin/api/uploads' }) {
       this.api = api;
+      this.base = base;
       this.onChange = onChange || (() => {});
       this.onFileDone = onFileDone || (() => {});
       this.items = [];
@@ -77,7 +79,7 @@ window.Uploader = (() => {
       this.items = this.items.filter((i) => i !== item);
       this.changed();
       if (wasServer) {
-        try { await this.api.post(`/admin/api/uploads/${item.server.id}/abort`); } catch { /* bleibt als offener Upload stehen */ }
+        try { await this.api.post(`${this.base}/${item.server.id}/abort`); } catch { /* bleibt als offener Upload stehen */ }
       }
     }
 
@@ -167,7 +169,7 @@ window.Uploader = (() => {
       item.state = 'preparing';
       this.changed();
       try {
-        const r = await this.api.post('/admin/api/uploads', {
+        const r = await this.api.post(this.base, {
           parentId: item.parentId, relPath: item.relPath, size: item.file.size,
           type: item.file.type, lastModified: item.file.lastModified,
         });
@@ -192,7 +194,7 @@ window.Uploader = (() => {
       const u = item.urls.get(n);
       if (u && u.until > Date.now() + 60000) return u.url;
       const want = [n, ...item.pending.filter((p) => !item.urls.has(p)).slice(0, SIGN_BATCH - 1)];
-      const r = await this.api.post(`/admin/api/uploads/${item.server.id}/sign`, { parts: want });
+      const r = await this.api.post(`${this.base}/${item.server.id}/sign`, { parts: want });
       const until = Date.now() + r.expiresIn * 1000;
       for (const [k, url] of Object.entries(r.urls)) item.urls.set(Number(k), { url, until });
       return item.urls.get(n).url;
@@ -252,7 +254,7 @@ window.Uploader = (() => {
       item.state = 'completing';
       this.changed();
       try {
-        const r = await this.api.post(`/admin/api/uploads/${item.server.id}/complete`);
+        const r = await this.api.post(`${this.base}/${item.server.id}/complete`);
         this.finish(item, r.node);
       } catch (e) {
         this.fail(item, e);

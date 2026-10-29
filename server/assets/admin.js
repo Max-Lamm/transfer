@@ -2,6 +2,7 @@
  * Dateiverwaltung. Ansichten über den Hash:
  *   #/          Wurzel
  *   #/f/<id>    Ordner
+ *   #/links       Links zum Herunterladen und Upload-Links
  *   #/papierkorb
  *
  * Auswahl wie im Finder: Klick wählt, Cmd/Strg-Klick ergänzt, Shift-Klick
@@ -57,6 +58,12 @@
     restore: '<path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3"/><path d="M4.5 4v4.5H9"/>',
     purge: '<path d="M4 7h16"/><path d="M9.5 7V4.5h5V7"/><path d="m6 7 1 13h10l1-13"/><path d="m9.5 11.5 5 5M14.5 11.5l-5 5"/>',
     more: '<circle cx="5.5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="18.5" cy="12" r="1.2"/>',
+    share: '<path d="M10 14a4 4 0 0 0 5.7 0l3.1-3.1a4 4 0 0 0-5.7-5.7L11.6 6.7"/><path d="M14 10a4 4 0 0 0-5.7 0l-3.1 3.1a4 4 0 0 0 5.7 5.7l1.5-1.5"/>',
+    request: '<path d="M4 13.5h4.5l1.5 2.5h4l1.5-2.5H20"/><path d="M4 13.5 6.5 5h11l2.5 8.5V19a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z"/><path d="M12 12V7.5M9.8 9.7 12 7.5l2.2 2.2"/>',
+    external: '<path d="M14 4h6v6"/><path d="M20 4l-9 9"/><path d="M18 14v4.5a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 4 18.5v-11A1.5 1.5 0 0 1 5.5 6H10"/>',
+    pause: '<rect x="7" y="5.5" width="3" height="13" rx="0.8"/><rect x="14" y="5.5" width="3" height="13" rx="0.8"/>',
+    play: '<path d="M8 5.5v13l10.5-6.5z"/>',
+    lock: '<rect x="5" y="10.5" width="14" height="9.5" rx="1.5"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/>',
   };
   function icon(name) {
     const el = h('span', { class: 'icon', 'aria-hidden': 'true' });
@@ -169,12 +176,13 @@
 
   const state = {
     view: 'files', folderId: null, path: [], items: [], sel: new Set(), anchor: null,
-    trash: [], trashDays: 30, openUploads: [],
+    trash: [], trashDays: 30, openUploads: [], links: { shares: [], requests: [] },
   };
 
   function parseHash() {
     const hash = location.hash.replace(/^#/, '') || '/';
     if (hash === '/papierkorb') return { view: 'trash', folderId: null };
+    if (hash === '/links') return { view: 'links', folderId: null };
     const m = hash.match(/^\/f\/(\d+)$/);
     return { view: 'files', folderId: m ? Number(m[1]) : null };
   }
@@ -196,6 +204,10 @@
         if (seq !== loadSeq) return;
         state.trash = r.items;
         state.trashDays = r.days;
+      } else if (view === 'links') {
+        const r = await api.get('/admin/api/links');
+        if (seq !== loadSeq) return;
+        state.links = r;
       } else {
         const r = await api.get(`/admin/api/folder?id=${folderId ?? ''}`);
         if (seq !== loadSeq) return;
@@ -219,7 +231,7 @@
     renderOpenUploads();
   }
 
-  const currentItems = () => (state.view === 'trash' ? state.trash : state.items);
+  const currentItems = () => (state.view === 'trash' ? state.trash : state.view === 'links' ? [] : state.items);
   const selectedItems = () => currentItems().filter((i) => state.sel.has(i.id));
 
   /* ---------- Darstellung ---------- */
@@ -237,7 +249,12 @@
     document.querySelectorAll('[data-nav]').forEach((a) => a.classList.toggle('is-active', a.dataset.nav === state.view));
     $('actions-files').hidden = state.view !== 'files';
     $('actions-trash').hidden = state.view !== 'trash';
-    if (state.view === 'trash') {
+    $('btn-request').hidden = state.folderId === null;
+    $('selbar').hidden = state.view === 'links';
+    if (state.view === 'links') {
+      $('crumbs').replaceChildren(h('span', { class: 'crumb crumb--static' }, 'Links'));
+      renderLinks();
+    } else if (state.view === 'trash') {
       $('crumbs').replaceChildren(h('span', { class: 'crumb crumb--static' }, 'Papierkorb'));
       renderTrash();
     } else {
@@ -265,6 +282,14 @@
     return h('span', { class: 'name' }, item.name);
   }
 
+  /** Kleine Markierung hinter dem Namen: geteilt bzw. Upload-Link aktiv. */
+  function linkMarks(item) {
+    const marks = [];
+    if (item.shared) marks.push(h('a', { class: 'mark', href: '#/links', title: 'Geteilt', 'aria-label': 'Geteilt' }, icon('share')));
+    if (item.request) marks.push(h('a', { class: 'mark', href: '#/links', title: 'Upload-Link aktiv', 'aria-label': 'Upload-Link aktiv' }, icon('request')));
+    return marks.length ? h('span', { class: 'marks' }, ...marks) : null;
+  }
+
   function sizeCell(item) {
     if (item.kind !== 'folder') return fmtSize(item.size);
     return item.files ? `${fmtSize(item.size)} · ${item.files} ${item.files === 1 ? 'Datei' : 'Dateien'}` : 'leer';
@@ -280,7 +305,7 @@
       class: rowClass(item), draggable: 'true', dataset: { id: String(item.id), kind: item.kind },
     },
       h('span', { class: 'c-check' }, h('input', { type: 'checkbox', checked: state.sel.has(item.id), 'aria-label': `${item.name} auswählen` })),
-      h('span', { class: 'c-name' }, nameCell(item, true)),
+      h('span', { class: 'c-name' }, nameCell(item, true), linkMarks(item)),
       h('span', { class: 'c-size' }, sizeCell(item)),
       h('span', { class: 'c-date' }, fmtDate(item.updated)),
       rowActions(item)));
@@ -329,6 +354,8 @@
     return [
       single && single.kind === 'folder' && { key: 'open', label: 'Öffnen', menuOnly: true, fn: () => go(single.id) },
       files.length === items.length && { key: 'download', label: files.length > 1 ? `Herunterladen (${files.length})` : 'Herunterladen', fn: () => download(files) },
+      { key: 'share', label: 'Teilen …', fn: () => createShare(items) },
+      single && single.kind === 'folder' && { key: 'request', label: 'Upload-Link …', menuOnly: true, fn: () => createRequest(single) },
       single && { key: 'rename', label: 'Umbenennen', fn: () => rename(single) },
       { key: 'copy', label: 'Kopieren nach …', fn: () => transfer('copy', ids) },
       { key: 'move', label: 'Verschieben nach …', fn: () => transfer('move', ids) },
@@ -530,6 +557,209 @@
       await api.post(`/admin/api/uploads/${u.id}/abort`);
       await loadOpenUploads();
     } catch (e) { fail(e); }
+  }
+
+  /* ---------- Links ---------- */
+
+  const DEFAULT_DAYS = 30;
+  const dayFromNow = (days) => {
+    const d = new Date(Date.now() + days * 86400000);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  };
+  const STATE_LABEL = { active: 'Aktiv', expired: 'Abgelaufen', revoked: 'Beendet', gone: 'Ordner gelöscht' };
+
+  /**
+   * Formular für einen Link. kind 's' (Teilen) oder 'u' (Upload-Link).
+   * link: bestehender Link zum Bearbeiten, sonst neu mit Vorgaben aus defaults.
+   * Gibt die Felder für die API zurück oder undefined bei Abbruch.
+   */
+  function linkDialog(kind, link, defaults = {}) {
+    return openDialog((close) => {
+      const isNew = !link;
+      const title = h('input', { type: 'text', id: 'lk-title', maxlength: 120, value: link ? link.title : (defaults.title || ''), autofocus: true, spellcheck: 'false' });
+      const note = h('textarea', { id: 'lk-note', rows: 3, maxlength: 2000, placeholder: kind === 's' ? 'z. B. Finale Fassung, bitte bis Freitag sichern' : 'z. B. Bitte die Karten von Tag 2 hier hochladen' });
+      note.value = link ? link.note : '';
+
+      // Passwort: neu einfach ein Feld. Beim Bearbeiten erst „Ändern“ oder „Entfernen“, sonst bleibt es.
+      let pwMode = isNew ? 'set' : 'keep';
+      const pw = h('input', { type: 'text', id: 'lk-pw', autocomplete: 'off', maxlength: 200, placeholder: 'leer lassen für kein Passwort', spellcheck: 'false' });
+      const pwBox = h('div', { class: 'field' }, h('label', { for: 'lk-pw' }, 'Passwort'));
+      function renderPw() {
+        if (pwMode === 'keep' && link.password) {
+          pwBox.replaceChildren(h('label', {}, 'Passwort'), h('div', { class: 'field__row' },
+            h('span', { class: 'muted' }, 'ist gesetzt'),
+            h('button', { type: 'button', class: 'linkbtn', onclick: () => { pwMode = 'set'; renderPw(); pw.focus(); } }, 'Ändern'),
+            h('button', { type: 'button', class: 'linkbtn linkbtn--danger', onclick: () => { pwMode = 'remove'; renderPw(); } }, 'Entfernen')));
+        } else if (pwMode === 'remove') {
+          pwBox.replaceChildren(h('label', {}, 'Passwort'), h('div', { class: 'field__row' },
+            h('span', { class: 'muted' }, 'wird entfernt'),
+            h('button', { type: 'button', class: 'linkbtn', onclick: () => { pwMode = 'keep'; renderPw(); } }, 'Doch behalten')));
+        } else {
+          pwBox.replaceChildren(h('label', { for: 'lk-pw' }, 'Passwort'), pw);
+          if (!isNew && link.password) pwBox.append(h('p', { class: 'field__hint' }, 'Ein neues Passwort meldet alle ab, die das alte eingegeben haben.'));
+        }
+      }
+      if (!isNew && !link.password) pwMode = 'set';
+      renderPw();
+
+      const never = h('input', { type: 'checkbox', id: 'lk-never', checked: link ? !link.expiresDay : false });
+      const date = h('input', { type: 'date', id: 'lk-date', value: link ? (link.expiresDay || dayFromNow(DEFAULT_DAYS)) : dayFromNow(DEFAULT_DAYS) });
+      const syncDate = () => { date.disabled = never.checked; };
+      never.addEventListener('change', syncDate);
+      syncDate();
+
+      const limit = kind === 'u' && h('input', { type: 'number', id: 'lk-limit', min: '0', step: 'any', placeholder: 'keine',
+        value: link && link.limit ? String(+(link.limit / 1e9).toFixed(3)) : '' });
+
+      const err = h('p', { class: 'msg' });
+      const form = h('form', {
+        onsubmit: (ev) => {
+          ev.preventDefault();
+          if (!never.checked && !date.value) { err.textContent = 'Bitte ein Ablaufdatum wählen oder „unbegrenzt“.'; return; }
+          const out = { title: title.value.trim(), note: note.value, expires: never.checked ? null : date.value };
+          if (pwMode === 'set' && pw.value !== '') out.password = pw.value;
+          else if (pwMode === 'set' && !isNew && link.password) { err.textContent = 'Neues Passwort eingeben oder „Entfernen“.'; return; }
+          else if (pwMode === 'remove') out.password = '';
+          if (limit) out.limitGb = limit.value;
+          close(out);
+        },
+      },
+        h('h2', {}, isNew ? (kind === 's' ? 'Teilen' : 'Upload-Link') : 'Link bearbeiten'),
+        defaults.target && h('p', { class: 'dlg__target' }, defaults.target),
+        h('div', { class: 'field' }, h('label', { for: 'lk-title' }, kind === 's' ? 'Titel für den Kunden' : 'Titel auf der Upload-Seite'), title),
+        h('div', { class: 'field' }, h('label', { for: 'lk-note' }, 'Notiz (optional)'), note),
+        pwBox,
+        h('div', { class: 'field' }, h('label', { for: 'lk-date' }, 'Gültig bis'),
+          h('div', { class: 'field__row' }, date, h('label', { class: 'check' }, never, 'unbegrenzt'))),
+        limit && h('div', { class: 'field' }, h('label', { for: 'lk-limit' }, 'Höchstens (GB, insgesamt)'), limit),
+        err,
+        h('div', { class: 'dlg__btns' },
+          h('button', { type: 'button', class: 'btn btn--ghost', onclick: () => close(undefined) }, 'Abbrechen'),
+          h('button', { type: 'submit', class: 'btn' }, isNew ? 'Link erstellen' : 'Speichern')));
+      return [form];
+    });
+  }
+
+  async function copyText(text) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  async function copyLink(link) {
+    toast(await copyText(link.url) ? 'Link kopiert' : link.url);
+  }
+
+  /** Nach dem Erstellen: Link zeigen, kopieren, öffnen. */
+  function showLink(link, text) {
+    return openDialog((close) => {
+      const input = h('input', { type: 'text', readonly: true, value: link.url, id: 'lk-url', onfocus: (ev) => ev.target.select() });
+      const copyBtn = h('button', { type: 'button', class: 'btn', autofocus: true, onclick: async () => {
+        if (await copyText(link.url)) copyBtn.textContent = 'Kopiert';
+        else input.select();
+      } }, 'Link kopieren');
+      return [
+        h('h2', {}, 'Link erstellt'), h('p', {}, text), input,
+        link.password && h('p', { class: 'field__hint' }, 'Das Passwort bitte getrennt schicken.'),
+        h('div', { class: 'dlg__btns' },
+          h('a', { class: 'btn btn--ghost', href: link.url, target: '_blank', rel: 'noopener' }, 'Öffnen'),
+          h('button', { type: 'button', class: 'btn btn--ghost', onclick: () => close() }, 'Schließen'),
+          copyBtn),
+      ];
+    });
+  }
+
+  async function createShare(items) {
+    const target = items.length === 1 ? `„${items[0].name}“` : `${items.length} Einträge: ${items.slice(0, 3).map((i) => i.name).join(', ')}${items.length > 3 ? ' …' : ''}`;
+    const title = items.length === 1 ? items[0].name : (state.path.length ? state.path[state.path.length - 1].name : '');
+    const fields = await linkDialog('s', null, { title, target });
+    if (!fields) return;
+    try {
+      const { share } = await api.post('/admin/api/shares', { ids: items.map((i) => i.id), ...fields });
+      if (state.view === 'files') load(true);
+      await showLink(share, 'Unter diesem Link kann der Kunde herunterladen. Ordner zeigen auch, was später dazukommt.');
+    } catch (e) { fail(e); }
+  }
+
+  async function createRequest(folder) {
+    const fields = await linkDialog('u', null, { title: folder.name, target: `Uploads landen in „${folder.name}“` });
+    if (!fields) return;
+    try {
+      const { request } = await api.post('/admin/api/requests', { folderId: folder.id, ...fields });
+      if (state.view === 'files') load(true);
+      await showLink(request, 'Unter diesem Link können Externe Dateien und Ordner hochladen. Was schon im Ordner liegt, sehen sie nicht.');
+    } catch (e) { fail(e); }
+  }
+
+  async function editLink(kind, link) {
+    const fields = await linkDialog(kind, link);
+    if (!fields) return;
+    try {
+      await api.post(`/admin/api/${kind === 's' ? 'shares' : 'requests'}/${link.id}`, fields);
+      toast('Gespeichert');
+      await load();
+    } catch (e) { fail(e); }
+  }
+
+  async function setLinkActive(kind, link, active) {
+    try {
+      await api.post(`/admin/api/${kind === 's' ? 'shares' : 'requests'}/${link.id}`, { active });
+      toast(active ? 'Link wieder aktiv' : 'Link beendet');
+      await load();
+    } catch (e) { fail(e); }
+  }
+
+  async function deleteLink(kind, link) {
+    if (!await confirmDialog('Link löschen?', `„${link.title}“ ist danach nicht mehr erreichbar. Die Dateien bleiben.`, 'Löschen', true)) return;
+    try {
+      await api.post(`/admin/api/${kind === 's' ? 'shares' : 'requests'}/${link.id}/delete`);
+      await load();
+    } catch (e) { fail(e); }
+  }
+
+  function linkRow(kind, link) {
+    const target = kind === 's'
+      ? (link.items.length ? link.items.map((i) => i.name + (i.kind === 'folder' ? '/' : '')).join(', ') : 'nichts mehr freigegeben')
+        + (link.missing ? ` · ${link.missing} im Papierkorb` : '')
+      : `nach ${link.folder || 'Dateien'}`;
+    const stats = kind === 's'
+      ? `${fmtSize(link.size)} · ${link.downloads} ${link.downloads === 1 ? 'Download' : 'Downloads'}${link.lastDownload ? `, zuletzt ${fmtDate(link.lastDownload)}` : ''}`
+      : `${link.uploads} ${link.uploads === 1 ? 'Datei' : 'Dateien'} · ${fmtSize(link.bytes)}${link.limit ? ` von ${fmtSize(link.limit)}` : ''}${link.lastUpload ? `, zuletzt ${fmtDate(link.lastUpload)}` : ''}`;
+    const acts = [
+      { key: 'share', label: 'Link kopieren', fn: () => copyLink(link) },
+      { key: 'external', label: 'Öffnen', fn: () => window.open(link.url, '_blank', 'noopener') },
+      { key: 'rename', label: 'Bearbeiten', fn: () => editLink(kind, link) },
+      link.state === 'revoked'
+        ? { key: 'play', label: 'Wieder aktivieren', fn: () => setLinkActive(kind, link, true) }
+        : { key: 'pause', label: 'Beenden', fn: () => setLinkActive(kind, link, false) },
+      { key: 'trash', label: 'Löschen', danger: true, fn: () => deleteLink(kind, link) },
+    ];
+    const goTarget = kind === 'u' ? () => go(link.folderId) : null;
+    return h('div', { class: `lrow lrow--${link.state}`, dataset: { id: String(link.id), kind } },
+      h('div', { class: 'lrow__main' },
+        h('div', { class: 'lrow__title' },
+          h('span', { class: 'lrow__name' }, link.title),
+          link.password && h('span', { class: 'lrow__lock', title: 'mit Passwort', 'aria-label': 'mit Passwort' }, icon('lock')),
+          h('span', { class: `badge badge--${link.state}` }, STATE_LABEL[link.state])),
+        h('div', { class: 'lrow__sub' },
+          goTarget ? h('button', { type: 'button', class: 'linkbtn lrow__target', onclick: goTarget }, target) : h('span', { class: 'lrow__target' }, target)),
+        h('div', { class: 'lrow__sub muted' },
+          stats, ' · ', link.expires ? `bis ${fmtDay(link.expires)}` : 'unbegrenzt')),
+      h('span', { class: 'c-actions' }, ...acts.map((a) => iconButton(a))));
+  }
+
+  function renderLinks() {
+    const { shares, requests } = state.links;
+    const section = (title, kind, rows, empty) => h('section', { class: 'links' },
+      h('h2', { class: 'links__head' }, title, h('span', { class: 'muted' }, rows.length ? ` ${rows.length}` : '')),
+      rows.length ? rows.map((l) => linkRow(kind, l)) : h('p', { class: 'hint' }, empty));
+    $('list').replaceChildren(
+      section('Zum Herunterladen', 's', shares, 'Noch nichts geteilt. In den Dateien auswählen und „Teilen“.'),
+      section('Upload-Links', 'u', requests, 'Noch keine Upload-Links. Rechtsklick auf einen Ordner, „Upload-Link …“.'));
+    $('hint').textContent = '';
   }
 
   /* ---------- Uploads ---------- */
@@ -778,6 +1008,10 @@
 
   $('sel-clear').addEventListener('click', () => { state.sel.clear(); syncSelection(); });
   $('btn-newfolder').addEventListener('click', newFolder);
+  $('btn-request').addEventListener('click', () => {
+    const cur = state.path[state.path.length - 1];
+    if (cur) createRequest(cur);
+  });
   $('btn-empty-trash').addEventListener('click', emptyTrash);
   $('btn-pick-files').addEventListener('click', () => $('pick-files').click());
   $('btn-pick-dir').addEventListener('click', () => $('pick-dir').click());

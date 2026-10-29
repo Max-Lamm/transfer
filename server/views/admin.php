@@ -21,6 +21,7 @@
 <?php if ($loggedIn): ?>
   <nav class="top__nav">
     <a href="#/" data-nav="files">Dateien</a>
+    <a href="#/links" data-nav="links">Links</a>
     <a href="#/papierkorb" data-nav="trash">Papierkorb</a>
     <button class="linkbtn" id="logout">Abmelden</button>
   </nav>
@@ -44,6 +45,7 @@
   <div class="fm__head">
     <nav class="crumbs" id="crumbs" aria-label="Pfad"></nav>
     <div class="fm__actions" id="actions-files">
+      <button class="btn btn--ghost" id="btn-request" hidden>Upload-Link</button>
       <button class="btn btn--ghost" id="btn-newfolder">Neuer Ordner</button>
       <button class="btn btn--ghost" id="btn-pick-dir">Ordner hochladen</button>
       <button class="btn" id="btn-pick-files">Dateien hochladen</button>

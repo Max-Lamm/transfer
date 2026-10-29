@@ -23,11 +23,14 @@ const objects = () => {
   return out;
 };
 
+let shot = async () => {};
 (async () => {
   const browser = await chromium.launch();
   const page = await browser.newPage({ acceptDownloads: true });
   // Kurz halten: Hängt ein Schritt, soll der Test schnell mit Meldung abbrechen.
   page.setDefaultTimeout(8000);
+  // Bei Abbruch ein Bild vom Stand, wenn E2E_SHOT einen Pfad nennt.
+  shot = async () => { if (process.env.E2E_SHOT) await page.screenshot({ path: process.env.E2E_SHOT, fullPage: true }).catch(() => {}); };
   page.on('pageerror', (e) => fail('Seitenfehler: ' + e.message));
   page.on('dialog', (d) => d.accept());
   const names = () => page.$$eval('#list .row[data-id] .name', (els) => els.map((e) => e.firstChild.textContent));
@@ -141,15 +144,15 @@ const objects = () => {
   await dialogOk();
   await page.waitForFunction(() => /kopiert/.test(document.getElementById('toast').textContent));
   await page.goto(base + '/admin#/');
-  await page.waitForFunction(() => document.querySelectorAll('#list .row[data-id]').length === 2);
-  expect((await names()).join() === 'A001,Projekt Müller', 'A001 in die Wurzel kopiert', (await names()).join());
+  // Die alte Liste hat auch zwei Zeilen, deshalb auf die Namen warten.
+  expect(await waitNames(['A001', 'Projekt Müller']), 'A001 in die Wurzel kopiert', (await names()).join());
   const before = objects().length;
 
   /* Kontextmenü und Zeilensymbole */
   await row('A001').click({ button: 'right' });
   await page.waitForSelector('.ctx:not([hidden])');
   const menuItems = await page.$$eval('.ctx__item', (els) => els.map((e) => e.textContent));
-  expect(menuItems.join('|') === 'Öffnen|Umbenennen|Kopieren nach …|Verschieben nach …|In den Papierkorb', 'Kontextmenü für einen Ordner', menuItems.join('|'));
+  expect(menuItems.join('|') === 'Öffnen|Teilen …|Upload-Link …|Umbenennen|Kopieren nach …|Verschieben nach …|In den Papierkorb', 'Kontextmenü für einen Ordner', menuItems.join('|'));
   await page.locator('.ctx__item', { hasText: 'Umbenennen' }).click();
   await page.keyboard.type('A001b');
   await page.keyboard.press('Enter');
@@ -213,6 +216,142 @@ const objects = () => {
   await page.waitForFunction(() => document.querySelectorAll('#list .row[data-id]').length === 0);
   expect(objects().length === 0, 'Papierkorb geleert, Fake-Bunny ist leer', objects().join());
 
+  /* Teilen */
+  await page.goto(base + '/admin#/');
+  await page.click('#btn-newfolder');
+  await page.fill('#dlg input', 'Lieferung');
+  await page.keyboard.press('Enter');
+  await waitNames(['Lieferung']);
+  await row('Lieferung').locator('[data-open]').click();
+  await page.waitForFunction(() => location.hash.startsWith('#/f/'));
+  await page.setInputFiles('#pick-dir', path.join(dataDir, 'Karte'));
+  await queueDone();
+  await page.setInputFiles('#pick-files', path.join(dataDir, 'Karte/A001/c2.mov'));
+  await queueDone();
+  expect(await waitNames(['Karte', 'c2.mov']), 'Lieferung befüllt', (await names()).join());
+
+  await row('c2.mov').click();
+  await selAction('Teilen');
+  await page.fill('#lk-title', 'Finale Fassung');
+  await page.fill('#lk-pw', 'kunde1');
+  await page.click('#dlg button[type=submit]');
+  await page.waitForSelector('#lk-url');
+  const url1 = await page.inputValue('#lk-url');
+  expect(/^https:\/\/transfer\.maxlamm\.de\/s\/[a-z0-9]{16}$/.test(url1), 'Link zum Herunterladen erstellt', url1);
+  await page.locator('#dlg .btn', { hasText: 'Schließen' }).click();
+  await page.waitForFunction(() => document.querySelector('#list .row[data-id] .mark') !== null);
+  ok('Datei in der Liste als geteilt markiert');
+
+  await row('Karte').click({ button: 'right' });
+  await page.locator('.ctx__item', { hasText: 'Teilen' }).click();
+  await page.check('#lk-never');
+  await page.click('#dlg button[type=submit]');
+  await page.waitForSelector('#lk-url');
+  const url2 = await page.inputValue('#lk-url');
+  await page.locator('#dlg .btn', { hasText: 'Schließen' }).click();
+  const local = (u) => u.replace('https://transfer.maxlamm.de', base);
+
+  const cust = await browser.newContext({ acceptDownloads: true });
+  const cdnHits = [];
+  await cust.route('https://dl.example/**', (route) => {
+    cdnHits.push(route.request().url());
+    route.fulfill({ status: 200, headers: { 'Content-Disposition': 'attachment; filename="x"' }, body: 'x' });
+  });
+  const cp = await cust.newPage();
+  cp.setDefaultTimeout(8000);
+  cp.on('pageerror', (e) => fail('Seitenfehler Kunde: ' + e.message));
+  const r403 = await cp.request.get(local(url1) + '/api/list');
+  expect(r403.status() === 403, 'Liste ohne Passwort: 403', String(r403.status()));
+  await cp.goto(local(url1));
+  await cp.fill('#password', 'falsch');
+  await cp.click('#unlock button');
+  await cp.waitForFunction(() => document.getElementById('unlock-msg').textContent !== '');
+  ok('Kunde: falsches Passwort abgelehnt');
+  await cp.fill('#password', 'kunde1');
+  await cp.click('#unlock button');
+  await cp.waitForSelector('#list .row[data-id]');
+  expect((await cp.locator('.pub__title').innerText()).toUpperCase() === 'FINALE FASSUNG', 'Kunde sieht den Titel');
+  const custNames = () => cp.$$eval('#list .row[data-id] .name', (els) => els.map((e) => e.firstChild.textContent).join());
+  expect(await custNames() === 'c2.mov', 'Kunde sieht nur die geteilte Datei', await custNames());
+  await cp.locator('#list .row[data-id] button', { hasText: 'Herunterladen' }).click();
+  for (let i = 0; i < 50 && !cdnHits.length; i++) await cp.waitForTimeout(100);
+  expect(cdnHits.length === 1 && /dl=c2\.mov/.test(cdnHits[0]) && /token=HS256-/.test(cdnHits[0]), 'Download über signierte CDN-URL', cdnHits.join(' '));
+
+  await cp.goto(local(url2));
+  await cp.waitForSelector('#list .row[data-id]');
+  expect(await custNames() === 'Karte', 'Ordnerfreigabe ohne Passwort', await custNames());
+  await cp.locator('#list a.name', { hasText: 'Karte' }).click();
+  await cp.waitForFunction(() => document.getElementById('crumbs').textContent.includes('Karte'));
+  await cp.locator('#list a.name', { hasText: 'A001' }).click();
+  await cp.waitForFunction(() => document.getElementById('crumbs').textContent.includes('A001'));
+  expect(await custNames() === 'c1.mov,c2.mov,leer.txt', 'Kunde öffnet Unterordner', await custNames());
+  await cp.click('#dl-all');
+  for (let i = 0; i < 60 && cdnHits.length < 4; i++) await cp.waitForTimeout(100);
+  expect(cdnHits.length === 4, 'Alle herunterladen: drei Downloads', String(cdnHits.length));
+  const forged = await cp.evaluate(async (id) => (await fetch(location.pathname + '/api/list?id=' + id)).status,
+    await page.evaluate(() => Number(location.hash.match(/\d+/)[0])));
+  expect(forged === 404, 'Ordner über der Freigabe nicht erreichbar', String(forged));
+
+  await page.click('#q-clear');
+  await page.goto(base + '/admin#/links');
+  await page.waitForSelector('.lrow');
+  const linkText = await page.locator('.links').first().innerText();
+  expect(/Finale Fassung[\s\S]*1 Download/.test(linkText) && /Karte[\s\S]*3 Downloads/.test(linkText), 'Links zählen Downloads', linkText.replace(/\s+/g, ' '));
+  const shareRow = (title) => page.locator('.lrow', { has: page.locator('.lrow__name', { hasText: title }) });
+  await shareRow('Finale Fassung').locator('[data-action=rename]').click();
+  await page.locator('#dlg button', { hasText: 'Ändern' }).click();
+  await page.fill('#lk-pw', 'kunde2');
+  await page.click('#dlg button[type=submit]');
+  await page.waitForFunction(() => /Gespeichert/.test(document.getElementById('toast').textContent));
+  await cp.goto(local(url1));
+  expect(await cp.locator('#unlock').isVisible(), 'neues Passwort sperrt alte Freigabe');
+  await shareRow('Karte').locator('[data-action=pause]').click();
+  await page.waitForFunction(() => /beendet/.test(document.getElementById('toast').textContent));
+  const ended = await cp.goto(local(url2));
+  expect(ended.status() === 410 && /Link beendet/.test(await cp.textContent('h1')), 'beendeter Link: 410', String(ended.status()));
+  const missing = await cp.goto(base + '/s/abcdefghjkmnpqrs');
+  expect(missing.status() === 404, 'unbekannter Link: 404', String(missing.status()));
+
+  /* Upload-Link */
+  await page.goto(base + '/admin#/');
+  await waitNames(['Lieferung']);
+  await row('Lieferung').locator('[data-open]').click();
+  await page.waitForSelector('#btn-request:not([hidden])');
+  await page.click('#btn-request');
+  await page.fill('#lk-note', 'Bitte Karten von Tag 2');
+  await page.click('#dlg button[type=submit]');
+  await page.waitForSelector('#lk-url');
+  const url3 = await page.inputValue('#lk-url');
+  expect(/\/u\/[a-z0-9]{16}$/.test(url3), 'Upload-Link erstellt', url3);
+  await page.locator('#dlg .btn', { hasText: 'Schließen' }).click();
+  await cp.goto(local(url3));
+  expect(/Bitte Karten von Tag 2/.test(await cp.innerText('.pub__note')), 'Upload-Seite zeigt die Notiz');
+  await cp.setInputFiles('#pick-files', path.join(dataDir, 'Karte/A001/c1.mov'));
+  await cp.waitForFunction(() => /^Fertig/.test(document.getElementById('q-title').textContent), null, { timeout: 30000 });
+  ok('Externer Upload fertig');
+  await page.goto(base + '/admin#/');
+  await waitNames(['Lieferung']);
+  await row('Lieferung').locator('[data-open]').click();
+  expect(await waitNames(['Karte', 'c1.mov', 'c2.mov']), 'externe Datei liegt im Zielordner', (await names()).join());
+  const up = objects().find((o) => o.endsWith('c1.mov') && md5(o) === md5(path.join(dataDir, 'Karte/A001/c1.mov')));
+  expect(!!up, 'externe Datei byte-identisch bei Fake-Bunny');
+  const adminUploads = await page.request.get(base + '/admin/api/uploads');
+  expect((await adminUploads.json()).uploads.length === 0, 'Upload-Seite taucht nicht in offenen Admin-Uploads auf');
+
+  await page.goto(base + '/admin#/links');
+  await page.waitForSelector('.lrow[data-kind=u]');
+  await page.locator('.lrow[data-kind=u] [data-action=rename]').click();
+  await page.fill('#lk-limit', '0.022');
+  await page.click('#dlg button[type=submit]');
+  await page.waitForFunction(() => /Gespeichert/.test(document.getElementById('toast').textContent));
+  expect(/1 Datei · 21 MB von 22 MB/.test(await page.locator('.lrow[data-kind=u]').innerText()), 'Upload-Link zählt Dateien und Menge',
+    await page.locator('.lrow[data-kind=u]').innerText());
+  await cp.reload();
+  await cp.setInputFiles('#pick-files', path.join(dataDir, 'Karte/A001/c2.mov'));
+  await cp.waitForFunction(() => /nicht übertragen/.test(document.getElementById('q-title').textContent));
+  expect(/vereinbarte Menge/.test(await cp.innerText('#q-list')), 'Grenze greift auf der Upload-Seite');
+  await cust.close();
+
   /* Rechte */
   const anon = await browser.newPage();
   const r1 = await anon.request.get(base + '/admin/api/folder');
@@ -223,4 +362,4 @@ const objects = () => {
   await browser.close();
   console.log(failed ? `\n${failed} FEHLGESCHLAGEN` : '\nALLES OK');
   process.exit(failed ? 1 : 0);
-})().catch((e) => { console.log('FAIL ' + e.message); process.exit(1); });
+})().catch(async (e) => { console.log('FAIL ' + e.message.split('\n')[0]); await shot(); process.exit(1); });

@@ -27,8 +27,8 @@ head -c $((3 * 1024 * 1024)) /dev/urandom > "$D/Karte/A001/c2.mov"
 echo junk > "$D/Karte/.DS_Store"
 head -c $((90 * 1024 * 1024 + 99)) /dev/urandom > "$D/gross.mov"
 
-# Jedes Stück wartet 400 ms, damit Pause greift.
-FAKE_S3_DIR="$TMP/s3" FAKE_S3_PUT_DELAY_MS=400 PHP_CLI_SERVER_WORKERS=6 \
+# Jedes Stück wartet 150 ms, damit Pause greift.
+FAKE_S3_DIR="$TMP/s3" FAKE_S3_PUT_DELAY_MS=150 PHP_CLI_SERVER_WORKERS=6 \
   php -S 127.0.0.1:9100 tests/fake_s3.php > "$TMP/s3.log" 2>&1 &
 TRANSFER_CONFIG="$TMP/config.php" PHP_CLI_SERVER_WORKERS=6 \
   php -S 127.0.0.1:8100 index.php > "$TMP/app.log" 2>&1 &

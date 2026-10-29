@@ -57,7 +57,7 @@
 
   <div class="notice" id="open-uploads" hidden></div>
 
-  <div class="selbar" id="selbar" hidden>
+  <div class="selbar is-empty" id="selbar">
     <span class="selbar__count" id="sel-count"></span>
     <span class="selbar__actions" id="sel-actions"></span>
     <button class="linkbtn" id="sel-clear">Auswahl aufheben</button>

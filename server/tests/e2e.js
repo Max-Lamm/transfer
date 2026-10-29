@@ -26,6 +26,8 @@ const objects = () => {
 (async () => {
   const browser = await chromium.launch();
   const page = await browser.newPage({ acceptDownloads: true });
+  // Kurz halten: Hängt ein Schritt, soll der Test schnell mit Meldung abbrechen.
+  page.setDefaultTimeout(8000);
   page.on('pageerror', (e) => fail('Seitenfehler: ' + e.message));
   page.on('dialog', (d) => d.accept());
   const names = () => page.$$eval('#list .row[data-id] .name', (els) => els.map((e) => e.firstChild.textContent));
@@ -40,7 +42,7 @@ const objects = () => {
     .map((e) => e.firstChild.textContent).join() === want, list.join(), { timeout: 10000 }).then(() => true, () => false);
   const partsOnServer = () => (fs.existsSync(`${s3dir}/mp`) ? fs.readdirSync(`${s3dir}/mp`) : [])
     .reduce((n, d) => n + fs.readdirSync(`${s3dir}/mp/${d}`).filter((f) => /^\d+$/.test(f)).length, 0);
-  const selAction = (label) => page.locator('#sel-actions button', { hasText: label }).click();
+  const selAction = (label) => page.locator(`#sel-actions button[aria-label^="${label}"]`).click();
   const dialogOk = () => page.locator('#dlg .dlg__btns .btn:not(.btn--ghost)').click();
 
   /* Login */
@@ -125,6 +127,11 @@ const objects = () => {
   await page.waitForFunction(() => document.querySelector('#crumbs').textContent.includes('Karte'));
   expect((await names()).join() === 'A001,c2 2.mov,Interview.mov', 'zwei Dateien per Drag & Drop verschoben', (await names()).join());
 
+  /* Ziehen ohne vorheriges Anklicken */
+  expect((await page.locator('#list .row.is-selected').count()) === 0, 'nach dem Ordnerwechsel ist nichts gewählt');
+  await row('Interview.mov').dragTo(row('A001'));
+  expect(await waitNames(['A001', 'c2 2.mov']), 'nicht gewählte Datei direkt per Ziehen verschoben', (await names()).join());
+
   /* Kopieren über den Dialog */
   await row('A001').click();
   await selAction('Kopieren nach');
@@ -137,6 +144,29 @@ const objects = () => {
   await page.waitForFunction(() => document.querySelectorAll('#list .row[data-id]').length === 2);
   expect((await names()).join() === 'A001,Projekt Müller', 'A001 in die Wurzel kopiert', (await names()).join());
   const before = objects().length;
+
+  /* Kontextmenü und Zeilensymbole */
+  await row('A001').click({ button: 'right' });
+  await page.waitForSelector('.ctx:not([hidden])');
+  const menuItems = await page.$$eval('.ctx__item', (els) => els.map((e) => e.textContent));
+  expect(menuItems.join('|') === 'Öffnen|Umbenennen|Kopieren nach …|Verschieben nach …|In den Papierkorb', 'Kontextmenü für einen Ordner', menuItems.join('|'));
+  await page.locator('.ctx__item', { hasText: 'Umbenennen' }).click();
+  await page.keyboard.type('A001b');
+  await page.keyboard.press('Enter');
+  expect(await waitNames(['A001b', 'Projekt Müller']), 'Umbenennen über das Kontextmenü', (await names()).join());
+  await page.keyboard.press('Escape');
+  await row('A001b').hover();
+  await row('A001b').locator('.ibtn[data-action=rename]').click();
+  await page.keyboard.type('A001');
+  await page.keyboard.press('Enter');
+  expect(await waitNames(['A001', 'Projekt Müller']), 'Umbenennen über das Symbol an der Zeile', (await names()).join());
+  await page.keyboard.press('Escape');
+  await row('Projekt Müller').click({ button: 'right' });
+  await page.waitForSelector('.ctx:not([hidden])');
+  await page.keyboard.press('Escape');
+  expect(await page.locator('.ctx').isHidden(), 'Esc schließt das Kontextmenü');
+  expect((await page.locator('#sel-count').innerText()) === '1 ausgewählt', 'Rechtsklick wählt die Zeile');
+  await page.keyboard.press('Escape');
 
   /* Papierkorb mit Rückgängig */
   await row('A001').click();

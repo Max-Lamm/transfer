@@ -46,6 +46,24 @@
     return el;
   }
 
+  /* Symbole: Strichzeichnungen in Textfarbe, 24er-Raster. */
+  const ICONS = {
+    open: '<path d="M3 6.5A1.5 1.5 0 0 1 4.5 5H9l2 2h8.5A1.5 1.5 0 0 1 21 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z"/>',
+    download: '<path d="M12 4v11"/><path d="M7.5 10.5 12 15l4.5-4.5"/><path d="M5 20h14"/>',
+    rename: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/>',
+    copy: '<rect x="8.5" y="8.5" width="11.5" height="11.5" rx="1.5"/><path d="M15.5 8.5V5.5A1.5 1.5 0 0 0 14 4H5.5A1.5 1.5 0 0 0 4 5.5V14a1.5 1.5 0 0 0 1.5 1.5h3"/>',
+    move: '<path d="M13.5 3H6.5A1.5 1.5 0 0 0 5 4.5v15A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5v-11z"/><path d="M13.5 3v5.5H19"/><path d="M8.5 14.5h7"/><path d="m13 12 2.5 2.5L13 17"/>',
+    trash: '<path d="M4 7h16"/><path d="M9.5 7V4.5h5V7"/><path d="m6 7 1 13h10l1-13"/><path d="M10 11v5.5M14 11v5.5"/>',
+    restore: '<path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3"/><path d="M4.5 4v4.5H9"/>',
+    purge: '<path d="M4 7h16"/><path d="M9.5 7V4.5h5V7"/><path d="m6 7 1 13h10l1-13"/><path d="m9.5 11.5 5 5M14.5 11.5l-5 5"/>',
+    more: '<circle cx="5.5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="18.5" cy="12" r="1.2"/>',
+  };
+  function icon(name) {
+    const el = h('span', { class: 'icon', 'aria-hidden': 'true' });
+    el.innerHTML = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${ICONS[name]}</svg>`;
+    return el;
+  }
+
   function fmtSize(b) {
     if (b < 1000) return `${b} B`;
     const u = ['KB', 'MB', 'GB', 'TB'];
@@ -257,17 +275,18 @@
     const head = h('div', { class: 'row row--head' },
       h('span', { class: 'c-check' }, h('input', { type: 'checkbox', 'aria-label': 'Alle auswählen', id: 'check-all',
         checked: state.items.length > 0 && state.sel.size === state.items.length })),
-      h('span', {}, 'Name'), h('span', { class: 'c-size' }, 'Größe'), h('span', { class: 'c-date' }, 'Geändert'));
+      h('span', {}, 'Name'), h('span', { class: 'c-size' }, 'Größe'), h('span', { class: 'c-date' }, 'Geändert'), h('span', { class: 'c-actions' }));
     const rows = state.items.map((item) => h('div', {
       class: rowClass(item), draggable: 'true', dataset: { id: String(item.id), kind: item.kind },
     },
       h('span', { class: 'c-check' }, h('input', { type: 'checkbox', checked: state.sel.has(item.id), 'aria-label': `${item.name} auswählen` })),
       h('span', { class: 'c-name' }, nameCell(item, true)),
       h('span', { class: 'c-size' }, sizeCell(item)),
-      h('span', { class: 'c-date' }, fmtDate(item.updated))));
+      h('span', { class: 'c-date' }, fmtDate(item.updated)),
+      rowActions(item)));
     list.replaceChildren(head, ...rows);
     $('hint').textContent = state.items.length
-      ? 'Ziehen auf einen Ordner verschiebt, mit gedrückter Wahltaste (⌥) wird kopiert.'
+      ? 'Ziehen auf einen Ordner verschiebt, mit gedrückter Wahltaste (⌥) wird kopiert. Rechtsklick zeigt alle Aktionen.'
       : 'Leer. Dateien oder Ordner vom Rechner hierher ziehen.';
   }
 
@@ -276,13 +295,14 @@
     const head = h('div', { class: 'row row--head row--trash' },
       h('span', { class: 'c-check' }, h('input', { type: 'checkbox', id: 'check-all', 'aria-label': 'Alle auswählen',
         checked: state.trash.length > 0 && state.sel.size === state.trash.length })),
-      h('span', {}, 'Name'), h('span', { class: 'c-from' }, 'Ursprung'), h('span', { class: 'c-size' }, 'Größe'), h('span', { class: 'c-date' }, 'Gelöscht'));
+      h('span', {}, 'Name'), h('span', { class: 'c-from' }, 'Ursprung'), h('span', { class: 'c-size' }, 'Größe'), h('span', { class: 'c-date' }, 'Gelöscht'), h('span', { class: 'c-actions' }));
     const rows = state.trash.map((item) => h('div', { class: rowClass(item) + ' row--trash', dataset: { id: String(item.id), kind: item.kind } },
       h('span', { class: 'c-check' }, h('input', { type: 'checkbox', checked: state.sel.has(item.id), 'aria-label': `${item.name} auswählen` })),
       h('span', { class: 'c-name' }, nameCell(item, false)),
       h('span', { class: 'c-from' }, item.from || 'Dateien'),
       h('span', { class: 'c-size' }, sizeCell(item)),
-      h('span', { class: 'c-date', title: `wird am ${fmtDay(item.purgeAt)} endgültig gelöscht` }, fmtDate(item.trashed))));
+      h('span', { class: 'c-date', title: `wird am ${fmtDay(item.purgeAt)} endgültig gelöscht` }, fmtDate(item.trashed)),
+      rowActions(item)));
     list.replaceChildren(head, ...rows);
     $('btn-empty-trash').disabled = !state.trash.length;
     $('hint').textContent = state.trash.length
@@ -290,23 +310,92 @@
       : 'Der Papierkorb ist leer.';
   }
 
+  /**
+   * Aktionen für eine Menge von Einträgen. Dieselbe Liste speist die
+   * Auswahlleiste, die Symbole an der Zeile und das Kontextmenü.
+   * menuOnly: nur im Kontextmenü, nicht als Symbol.
+   */
+  function actionsFor(items) {
+    if (!items.length) return [];
+    const ids = items.map((i) => i.id);
+    if (state.view === 'trash') {
+      return [
+        { key: 'restore', label: 'Wiederherstellen', fn: () => restoreIds(ids) },
+        { key: 'purge', label: 'Endgültig löschen', danger: true, fn: () => purgeIds(ids) },
+      ];
+    }
+    const files = items.filter((i) => i.kind === 'file');
+    const single = items.length === 1 ? items[0] : null;
+    return [
+      single && single.kind === 'folder' && { key: 'open', label: 'Öffnen', menuOnly: true, fn: () => go(single.id) },
+      files.length === items.length && { key: 'download', label: files.length > 1 ? `Herunterladen (${files.length})` : 'Herunterladen', fn: () => download(files) },
+      single && { key: 'rename', label: 'Umbenennen', fn: () => rename(single) },
+      { key: 'copy', label: 'Kopieren nach …', fn: () => transfer('copy', ids) },
+      { key: 'move', label: 'Verschieben nach …', fn: () => transfer('move', ids) },
+      { key: 'trash', label: 'In den Papierkorb', danger: true, fn: () => trashIds(ids) },
+    ].filter(Boolean);
+  }
+
+  function iconButton(a, extraClass = '') {
+    return h('button', {
+      class: `ibtn ${a.danger ? 'ibtn--danger' : ''} ${extraClass}`.trim(), type: 'button',
+      'aria-label': a.label, dataset: { action: a.key, tip: a.label },
+      onclick: (ev) => { ev.stopPropagation(); a.fn(); },
+    }, icon(a.key));
+  }
+
+  /** Symbole am Zeilenende. Schmal oder ohne Maus bleibt nur „mehr“, das das Kontextmenü öffnet. */
+  function rowActions(item) {
+    const acts = actionsFor([item]).filter((a) => !a.menuOnly);
+    const more = h('button', {
+      class: 'ibtn ibtn--more', type: 'button', 'aria-label': 'Aktionen', dataset: { tip: 'Aktionen' },
+      onclick: (ev) => {
+        ev.stopPropagation();
+        selectOnly(item.id);
+        const r = ev.currentTarget.getBoundingClientRect();
+        openMenu(r.right, r.bottom + 4, [item], true);
+      },
+    }, icon('more'));
+    return h('span', { class: 'c-actions' }, ...acts.map((a) => iconButton(a)), more);
+  }
+
+  /**
+   * Die Leiste bleibt immer stehen, ohne Auswahl mit einer Zusammenfassung.
+   * Würde sie erst mit der Auswahl erscheinen, rutschte die Liste nach unten,
+   * mitten im Ziehen auch das Ziel unter dem Mauszeiger weg.
+   */
   function renderSelbar() {
     const sel = selectedItems();
-    $('selbar').hidden = !sel.length;
-    if (!sel.length) return;
-    const files = sel.filter((i) => i.kind === 'file');
+    const items = currentItems();
+    $('selbar').classList.toggle('is-empty', !sel.length);
+    $('sel-clear').hidden = !sel.length;
+    if (!sel.length) {
+      const size = items.reduce((n, i) => n + i.size, 0);
+      $('sel-count').textContent = items.length ? `${items.length} ${items.length === 1 ? 'Eintrag' : 'Einträge'} · ${fmtSize(size)}` : '';
+      $('sel-actions').replaceChildren();
+      return;
+    }
     $('sel-count').textContent = `${sel.length} ausgewählt`;
-    const b = (label, fn, cls = 'linkbtn') => h('button', { class: cls, type: 'button', onclick: fn }, label);
-    const actions = state.view === 'trash'
-      ? [b('Wiederherstellen', restoreSelected), b('Endgültig löschen', purgeSelected, 'linkbtn linkbtn--danger')]
-      : [
-        files.length === sel.length && b(files.length > 1 ? `Herunterladen (${files.length})` : 'Herunterladen', () => download(files)),
-        sel.length === 1 && b('Umbenennen', () => rename(sel[0])),
-        b('Kopieren nach …', () => transfer('copy')),
-        b('Verschieben nach …', () => transfer('move')),
-        b('In den Papierkorb', trashSelected, 'linkbtn linkbtn--danger'),
-      ];
-    $('sel-actions').replaceChildren(...actions.filter(Boolean));
+    $('sel-actions').replaceChildren(...actionsFor(sel).filter((a) => !a.menuOnly).map((a) => iconButton(a, 'ibtn--bar')));
+  }
+
+  /** Auswahl in der vorhandenen Liste nachziehen, ohne sie neu aufzubauen (sonst bricht ein laufendes Ziehen ab). */
+  function syncSelection() {
+    for (const row of $('list').querySelectorAll('.row[data-id]')) {
+      const on = state.sel.has(Number(row.dataset.id));
+      row.classList.toggle('is-selected', on);
+      const cb = row.querySelector('.c-check input');
+      if (cb) cb.checked = on;
+    }
+    const all = $('check-all');
+    if (all) all.checked = currentItems().length > 0 && state.sel.size === currentItems().length;
+    renderSelbar();
+  }
+
+  function selectOnly(id) {
+    state.sel = new Set([id]);
+    state.anchor = id;
+    syncSelection();
   }
 
   function renderOpenUploads() {
@@ -340,13 +429,13 @@
       state.sel.add(id);
       state.anchor = id;
     }
-    render();
+    syncSelection();
   }
 
   function toggle(id) {
     state.sel.has(id) ? state.sel.delete(id) : state.sel.add(id);
     state.anchor = id;
-    render();
+    syncSelection();
   }
 
   /* ---------- Aktionen ---------- */
@@ -369,9 +458,9 @@
     } catch (e) { fail(e); }
   }
 
-  async function transfer(mode, ids = [...state.sel], target) {
+  async function transfer(mode, ids, target) {
     if (target === undefined) {
-      const exclude = new Set(selectedItems().filter((i) => i.kind === 'folder').map((i) => i.id));
+      const exclude = new Set(currentItems().filter((i) => i.kind === 'folder' && ids.includes(i.id)).map((i) => i.id));
       target = await pickFolder(mode === 'copy' ? 'Kopieren nach' : 'Verschieben nach', mode === 'copy' ? 'Hierher kopieren' : 'Hierher verschieben', exclude);
       if (target === undefined) return;
     }
@@ -383,8 +472,7 @@
     } catch (e) { fail(e); }
   }
 
-  async function trashSelected() {
-    const ids = [...state.sel];
+  async function trashIds(ids) {
     if (!ids.length) return;
     try {
       await api.post('/admin/api/trash', { ids });
@@ -398,19 +486,19 @@
     } catch (e) { fail(e); }
   }
 
-  async function restoreSelected() {
+  async function restoreIds(ids) {
     try {
-      const r = await api.post('/admin/api/restore', { ids: [...state.sel] });
+      const r = await api.post('/admin/api/restore', { ids });
       toast(`${r.restored} wiederhergestellt`);
       await load();
     } catch (e) { fail(e); }
   }
 
-  async function purgeSelected() {
-    const n = state.sel.size;
+  async function purgeIds(ids) {
+    const n = ids.length;
     if (!await confirmDialog('Endgültig löschen?', `${n} ${n === 1 ? 'Eintrag wird' : 'Einträge werden'} samt Inhalt endgültig gelöscht, auch bei Bunny. Das lässt sich nicht rückgängig machen.`, 'Endgültig löschen', true)) return;
     try {
-      await api.post('/admin/api/purge', { ids: [...state.sel] });
+      await api.post('/admin/api/purge', { ids });
       await load();
     } catch (e) { fail(e); }
   }
@@ -536,7 +624,8 @@
     const row = ev.target.closest('.row[data-id]');
     if (!row || state.view !== 'files') return;
     const id = Number(row.dataset.id);
-    if (!state.sel.has(id)) { state.sel.clear(); state.sel.add(id); state.anchor = id; render(); }
+    // Nur Klassen umschalten: Ein Neuaufbau der Liste würde das gezogene Element entfernen und das Ziehen abbrechen.
+    if (!state.sel.has(id)) selectOnly(id);
     dragIds = [...state.sel];
     ev.dataTransfer.setData(DRAG_TYPE, JSON.stringify(dragIds));
     ev.dataTransfer.effectAllowed = 'copyMove';
@@ -589,19 +678,68 @@
     } catch (e) { fail(e); }
   });
 
+  /* ---------- Kontextmenü ---------- */
+
+  const menu = h('div', { class: 'ctx', role: 'menu', hidden: true });
+  document.body.append(menu);
+
+  /** Menü an x/y öffnen. alignRight: rechte Kante an x (für den „mehr“-Knopf). */
+  function openMenu(x, y, items, alignRight = false) {
+    const acts = actionsFor(items);
+    if (!acts.length) return;
+    menu.replaceChildren(
+      h('div', { class: 'ctx__head' }, items.length === 1 ? items[0].name : `${items.length} ausgewählt`),
+      ...acts.map((a) => h('button', {
+        class: `ctx__item ${a.danger ? 'ctx__item--danger' : ''}`.trim(), type: 'button', role: 'menuitem', dataset: { action: a.key },
+        onclick: () => { closeMenu(); a.fn(); },
+      }, icon(a.key), h('span', {}, a.label))));
+    menu.hidden = false;
+    const r = menu.getBoundingClientRect();
+    const left = alignRight ? x - r.width : x;
+    menu.style.left = `${Math.max(8, Math.min(left, innerWidth - r.width - 8))}px`;
+    menu.style.top = `${Math.max(8, Math.min(y, innerHeight - r.height - 8))}px`;
+    menu.querySelector('.ctx__item').focus({ preventScroll: true });
+  }
+
+  function closeMenu() {
+    menu.hidden = true;
+  }
+
+  list.addEventListener('contextmenu', (ev) => {
+    const row = ev.target.closest('.row[data-id]');
+    if (!row) return;
+    ev.preventDefault();
+    const id = Number(row.dataset.id);
+    // Rechtsklick auf eine nicht gewählte Zeile wählt nur diese, wie im Finder.
+    if (!state.sel.has(id)) selectOnly(id);
+    openMenu(ev.clientX, ev.clientY, selectedItems());
+  });
+  document.addEventListener('mousedown', (ev) => { if (!menu.hidden && !menu.contains(ev.target)) closeMenu(); });
+  window.addEventListener('blur', closeMenu);
+  window.addEventListener('resize', closeMenu);
+  document.addEventListener('scroll', closeMenu, true);
+  menu.addEventListener('keydown', (ev) => {
+    if (ev.key !== 'ArrowDown' && ev.key !== 'ArrowUp') return;
+    ev.preventDefault();
+    const items = [...menu.querySelectorAll('.ctx__item')];
+    const i = items.indexOf(document.activeElement);
+    items[(i + (ev.key === 'ArrowDown' ? 1 : items.length - 1)) % items.length].focus();
+  });
+
   /* ---------- Klicks und Tastatur ---------- */
 
   list.addEventListener('click', (ev) => {
     if (ev.target.id === 'check-all') {
       const all = currentItems().map((i) => i.id);
       state.sel = ev.target.checked ? new Set(all) : new Set();
-      render();
+      syncSelection();
       return;
     }
     const row = ev.target.closest('.row[data-id]');
     if (!row) return;
     const id = Number(row.dataset.id);
     if (ev.target.matches('input[type=checkbox]')) { toggle(id); return; }
+    if (ev.target.closest('.c-actions')) return;
     if (ev.target.closest('[data-open]')) { go(id); return; }
     selectClick(id, ev);
   });
@@ -615,18 +753,22 @@
   });
 
   document.addEventListener('keydown', (ev) => {
+    if (!menu.hidden) {
+      if (ev.key === 'Escape') { ev.preventDefault(); closeMenu(); }
+      return;
+    }
     if (dlg.open || ev.target.matches('input, textarea')) return;
     const mod = ev.metaKey || ev.ctrlKey;
     if (mod && ev.key.toLowerCase() === 'a') {
       ev.preventDefault();
       state.sel = new Set(currentItems().map((i) => i.id));
-      render();
+      syncSelection();
     } else if (ev.key === 'Escape' && state.sel.size) {
       state.sel.clear();
-      render();
+      syncSelection();
     } else if ((ev.key === 'Backspace' || ev.key === 'Delete') && state.sel.size && state.view === 'files') {
       ev.preventDefault();
-      trashSelected();
+      trashIds([...state.sel]);
     } else if (ev.key === 'Enter' && state.sel.size === 1 && state.view === 'files') {
       const item = selectedItems()[0];
       if (item.kind === 'folder') go(item.id);
@@ -634,7 +776,7 @@
     }
   });
 
-  $('sel-clear').addEventListener('click', () => { state.sel.clear(); render(); });
+  $('sel-clear').addEventListener('click', () => { state.sel.clear(); syncSelection(); });
   $('btn-newfolder').addEventListener('click', newFolder);
   $('btn-empty-trash').addEventListener('click', emptyTrash);
   $('btn-pick-files').addEventListener('click', () => $('pick-files').click());
@@ -650,7 +792,7 @@
     try { await api.post('/admin/logout'); } finally { location.reload(); }
   });
 
-  window.addEventListener('hashchange', () => load());
+  window.addEventListener('hashchange', () => { closeMenu(); load(); });
   load();
   loadOpenUploads();
 })();

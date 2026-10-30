@@ -11,7 +11,7 @@
       const res = await fetch('/admin/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ password: form.password.value }),
+        body: JSON.stringify({ password: form.password.value, code: form.code ? form.code.value : '' }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || `Fehler ${res.status}`);

@@ -163,6 +163,20 @@ In `config.php` eintragen:
 Leert abgelaufenen Papierkorb, löscht verwaiste Dateien bei Bunny und
 verwirft Uploads, die seit 9 Tagen offen sind (Bunny verwirft sie nach 10).
 
+### Zweiter Faktor (optional)
+
+Mit `TOTP_SECRET` in `config.php` verlangt der Admin-Login zusätzlich einen
+6-stelligen Code aus einer Authenticator-App (RFC 6238, 30 Sekunden). Jeder
+Code gilt nur einmal.
+
+1. Lokal `php totp-secret.php` ausführen.
+2. Den Schlüssel in die App eintragen. In Apple Passwörter: Eintrag für
+   transfer.maxlamm.de → Bestätigungscode einrichten → Schlüssel eingeben.
+3. Auf dem Server `TOTP_SECRET` in `config.php` setzen.
+4. Ab- und wieder anmelden.
+
+Ohne App kein Login. Dann per SSH `TOTP_SECRET` in `config.php` leeren.
+
 ## Bedienung
 
 - **Hochladen:** Dateien oder ganze Ordner in die Liste ziehen, oder die

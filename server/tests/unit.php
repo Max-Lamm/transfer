@@ -7,6 +7,7 @@ declare(strict_types=1);
 require __DIR__ . '/../core.php';
 require __DIR__ . '/../s3.php';
 require __DIR__ . '/../cdn.php';
+require __DIR__ . '/../totp.php';
 
 $pass = 0;
 $fail = 0;
@@ -110,6 +111,23 @@ check('Key gültig', true, valid_key('probe/0a1b/clip.mov', 'probe/'));
 check('Key: falsches Präfix', false, valid_key('f/0a1b/clip.mov', 'probe/'));
 check('Key: ..', false, valid_key('probe/../config.php', 'probe/'));
 check('Key: Leerzeichen', false, valid_key('probe/a b/c', 'probe/'));
+
+echo "\nTOTP (Testvektoren aus RFC 6238, SHA1, letzte 6 Ziffern)\n";
+$rfc = base32_encode('12345678901234567890');
+check('Base32 hin und zurück', '12345678901234567890', base32_decode($rfc));
+check('Base32 mit Leerzeichen und klein', '12345678901234567890', base32_decode(strtolower(chunk_split($rfc, 4, ' '))));
+check('Base32 ungültig', null, base32_decode('AB1C'));
+check('T = 59', '287082', totp_code('12345678901234567890', intdiv(59, 30)));
+check('T = 1111111109', '081804', totp_code('12345678901234567890', intdiv(1111111109, 30)));
+check('T = 2000000000', '279037', totp_code('12345678901234567890', intdiv(2000000000, 30)));
+$now = 1111111109;
+check('Code passt', intdiv($now, 30), totp_match($rfc, '081804', $now, null));
+check('Code mit Leerzeichen', intdiv($now, 30), totp_match($rfc, '081 804', $now, null));
+check('Code vom Schritt davor', intdiv($now, 30), totp_match($rfc, '081804', $now + 30, null));
+check('Code zwei Schritte alt', null, totp_match($rfc, '081804', $now + 60, null));
+check('Code schon benutzt', null, totp_match($rfc, '081804', $now, intdiv($now, 30)));
+check('Falscher Code', null, totp_match($rfc, '000000', $now, null));
+check('Fünf Ziffern', null, totp_match($rfc, '81804', $now, null));
 
 echo "\nKonfiguration\n";
 check('Platzhalter erkannt', ['STORAGE_PASSWORD', 'CDN_TOKEN_KEY'], config_missing_keys([

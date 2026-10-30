@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/core.php';
 require_once __DIR__ . '/db.php';
+require_once __DIR__ . '/totp.php';
 require_once __DIR__ . '/s3.php';
 require_once __DIR__ . '/cdn.php';
 require_once __DIR__ . '/files.php';
@@ -35,9 +36,9 @@ header((CSP_REPORT_ONLY ? 'Content-Security-Policy-Report-Only: ' : 'Content-Sec
 
 if ($path === '/admin/login' && $method === 'POST') {
     $in = read_json_body();
-    login((string)($in['password'] ?? ''))
+    login((string)($in['password'] ?? ''), (string)($in['code'] ?? ''))
         ? json_out(['ok' => true])
-        : json_fail(401, 'Falsches Passwort');
+        : json_fail(401, totp_enabled() ? 'Passwort oder Code falsch' : 'Falsches Passwort');
 }
 
 if ($path === '/admin/logout' && $method === 'POST') {

@@ -137,12 +137,14 @@ function require_admin(): void {
     }
 }
 
-function login(string $password): bool {
+/** Passwort und, wenn TOTP_SECRET gesetzt ist, der Code aus der Authenticator-App. */
+function login(string $password, string $code = ''): bool {
     start_session();
     if (rate_limit_exceeded('login', 10, 900)) {
         json_fail(429, 'Zu viele Fehlversuche, bitte 15 Minuten warten.');
     }
-    if (!password_verify($password, (string)config()['ADMIN_PASSWORD_HASH'])) {
+    if (!password_verify($password, (string)config()['ADMIN_PASSWORD_HASH'])
+        || (totp_enabled() && !totp_check($code))) {
         rate_limit_count('login', 900);
         return false;
     }

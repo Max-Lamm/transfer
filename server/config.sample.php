@@ -6,6 +6,10 @@ return [
     //   php -r 'echo password_hash("dein-passwort", PASSWORD_DEFAULT), "\n";'
     'ADMIN_PASSWORD_HASH' => 'HIER_DEN_password_hash_EINTRAGEN',
 
+    // Optional: zweiter Faktor für den Admin-Login (TOTP). Leer oder weggelassen
+    // heißt nur Passwort. Ein Geheimnis erzeugt `php totp-secret.php` im Repo.
+    'TOTP_SECRET' => '',
+
     // Pepper für die IP-Hashes im Login-Rate-Limit. Erzeugen mit: openssl rand -hex 32
     'SERVER_SECRET' => 'HIER_EINEN_LANGEN_ZUFALLSSTRING_EINTRAGEN',
 

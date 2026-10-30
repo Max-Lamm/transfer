@@ -118,6 +118,12 @@ CREATE TABLE IF NOT EXISTS rate_limit (
     count        INTEGER NOT NULL,
     PRIMARY KEY (bucket, window_start)
 );
+
+-- Zuletzt angenommener TOTP-Zeitschritt (totp.php). Ein Code gilt nur einmal.
+CREATE TABLE IF NOT EXISTS totp_state (
+    id        INTEGER PRIMARY KEY CHECK (id = 1),
+    last_step INTEGER NOT NULL
+);
 SQL;
 
 function db(): SQLite3 {

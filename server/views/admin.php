@@ -35,6 +35,10 @@
     <h1>Transfer</h1>
     <label for="password">Passwort</label>
     <input type="password" id="password" name="password" autocomplete="current-password" autofocus required>
+<?php if (totp_enabled()): ?>
+    <label for="code">Code aus der Authenticator-App</label>
+    <input type="text" id="code" name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required>
+<?php endif; ?>
     <button class="btn" type="submit">Anmelden</button>
     <p class="msg" id="login-msg" role="alert"></p>
   </form>

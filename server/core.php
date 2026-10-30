@@ -186,8 +186,24 @@ function require_csrf(): void {
    fallen beim nächsten Zugriff weg.
    ============================================================ */
 
+/**
+ * Adresse für die Rate-Limits. IPv6 zählt pro /64-Netz: Ein Anschluss bekommt
+ * meist ein ganzes /64 und könnte sonst nach jedem Fehlversuch die Adresse
+ * wechseln. IPv4 und IPv4-mapped IPv6 zählen pro Adresse.
+ */
+function ip_bucket(string $ip): string {
+    $bin = @inet_pton($ip);
+    if ($bin === false || strlen($bin) === 4) {
+        return $ip;
+    }
+    if (str_starts_with($bin, str_repeat("\0", 10) . "\xff\xff")) {
+        return inet_ntop(substr($bin, 12));
+    }
+    return inet_ntop(substr($bin, 0, 8) . str_repeat("\0", 8)) . '/64';
+}
+
 function rate_bucket(string $scope): string {
-    return hash('sha256', $scope . '|' . ($_SERVER['REMOTE_ADDR'] ?? '') . '|' . config()['SERVER_SECRET']);
+    return hash('sha256', $scope . '|' . ip_bucket((string)($_SERVER['REMOTE_ADDR'] ?? '')) . '|' . config()['SERVER_SECRET']);
 }
 
 function rate_window(int $windowSeconds): int {

@@ -129,6 +129,14 @@ check('Code schon benutzt', null, totp_match($rfc, '081804', $now, intdiv($now, 
 check('Falscher Code', null, totp_match($rfc, '000000', $now, null));
 check('Fünf Ziffern', null, totp_match($rfc, '81804', $now, null));
 
+echo "\nRate-Limit: IPv6 pro /64\n";
+check('IPv4 bleibt', '203.0.113.7', ip_bucket('203.0.113.7'));
+check('IPv6 wird /64', '2001:a61:2b3a:a701::/64', ip_bucket('2001:a61:2b3a:a701:284c:510b:d7dc:c0ee'));
+check('IPv6 gleiches /64', ip_bucket('2001:a61:2b3a:a701::1'), ip_bucket('2001:a61:2b3a:a701:ffff::2'));
+check('IPv6 anderes /64', false, ip_bucket('2001:a61:2b3a:a701::1') === ip_bucket('2001:a61:2b3a:a702::1'));
+check('IPv4-mapped wie IPv4', '203.0.113.7', ip_bucket('::ffff:203.0.113.7'));
+check('Unsinn bleibt', 'kaputt', ip_bucket('kaputt'));
+
 echo "\nKonfiguration\n";
 check('Platzhalter erkannt', ['STORAGE_PASSWORD', 'CDN_TOKEN_KEY'], config_missing_keys([
     'ADMIN_PASSWORD_HASH' => 'x', 'SERVER_SECRET' => 's', 'DB_PATH' => '/x', 'S3_HOST' => 'h', 'S3_REGION' => 'de', 'STORAGE_ZONE' => 'z',

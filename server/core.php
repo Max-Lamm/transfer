@@ -78,6 +78,34 @@ function asset_url(string $file): string {
 }
 
 /* ============================================================
+   Content Security Policy
+
+   Nur Scripts und Styles vom eigenen Host. Bilder, Videos und die
+   Download-iframes kommen von der Pull Zone, die Upload-Stücke gehen
+   direkt an Bunny Storage (S3).
+   ============================================================ */
+
+function csp_header(): string {
+    $c   = config();
+    $cdn = 'https://' . $c['CDN_HOST'];
+    $s3  = s3_scheme() . '://' . $c['S3_HOST'];
+    return implode('; ', [
+        "default-src 'self'",
+        "script-src 'self'",
+        "style-src 'self'",
+        "img-src 'self' data: blob: {$cdn}",
+        "media-src 'self' blob: {$cdn}",
+        "connect-src 'self' {$s3}",
+        "frame-src {$cdn}",
+        "font-src 'self'",
+        "object-src 'none'",
+        "base-uri 'none'",
+        "form-action 'self'",
+        "frame-ancestors 'none'",
+    ]);
+}
+
+/* ============================================================
    Session, Login, CSRF (Muster aus video-review)
    ============================================================ */
 

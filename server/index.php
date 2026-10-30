@@ -26,6 +26,11 @@ if (php_sapi_name() === 'cli-server' && $path !== '/index.php') {
     }
 }
 
+// Erst nur melden, nicht blockieren: echte Uploads, CDN-Vorschauen und Downloads
+// lassen sich lokal nicht prüfen. Nach der Prüfung auf false setzen.
+const CSP_REPORT_ONLY = true;
+header((CSP_REPORT_ONLY ? 'Content-Security-Policy-Report-Only: ' : 'Content-Security-Policy: ') . csp_header());
+
 /* ---------- Login ---------- */
 
 if ($path === '/admin/login' && $method === 'POST') {

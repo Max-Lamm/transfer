@@ -26,7 +26,9 @@ const objects = () => {
 let shot = async () => {};
 (async () => {
   const browser = await chromium.launch();
-  const page = await browser.newPage({ acceptDownloads: true });
+  // bypassCSP: waitForFunction wertet im Seitenkontext per eval aus, das verbietet die CSP.
+  // Die CSP selbst prüft dieser Test deshalb nicht.
+  const page = await browser.newPage({ acceptDownloads: true, bypassCSP: true });
   // Kurz halten: Hängt ein Schritt, soll der Test schnell mit Meldung abbrechen.
   page.setDefaultTimeout(8000);
   // Bei Abbruch ein Bild vom Stand, wenn E2E_SHOT einen Pfad nennt.

@@ -13,7 +13,8 @@
 (() => {
   'use strict';
   const $ = (id) => document.getElementById(id);
-  const cfg = window.TRANSFER || {};
+  // Startdaten als JSON-Block in der Seite, Inline-Scripts verbietet die CSP.
+  const cfg = JSON.parse(document.getElementById('boot')?.textContent || '{}');
   const DRAG_TYPE = 'application/x-transfer-ids';
 
   /* ---------- Hilfen ---------- */
@@ -41,6 +42,8 @@
       if (k === 'class') el.className = v;
       else if (k === 'dataset') Object.assign(el.dataset, v);
       else if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+      // Über das CSSOM, ein style-Attribut blockiert die CSP (style-src 'self').
+      else if (k === 'style') el.style.cssText = v;
       else el.setAttribute(k, v === true ? '' : v);
     }
     for (const c of children.flat()) if (c != null && c !== false) el.append(c);

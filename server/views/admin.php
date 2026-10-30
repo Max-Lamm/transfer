@@ -32,7 +32,7 @@
 <main class="login">
   <form id="login" class="login__card">
     <p class="section-label">Intern</p>
-    <h1>Anmelden</h1>
+    <h1>Transfer</h1>
     <label for="password">Passwort</label>
     <input type="password" id="password" name="password" autocomplete="current-password" autofocus required>
     <button class="btn" type="submit">Anmelden</button>
@@ -93,7 +93,7 @@
 <div class="toast" id="toast" role="status" hidden></div>
 <dialog class="dlg" id="dlg"></dialog>
 
-<script>window.TRANSFER = <?= json_encode(['csrf' => $csrf], JSON_UNESCAPED_SLASHES) ?>;</script>
+<script type="application/json" id="boot"><?= json_encode(['csrf' => $csrf], JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) ?></script>
 <script src="<?= e(asset_url('uploader.js')) ?>"></script>
 <script src="<?= e(asset_url('admin.js')) ?>"></script>
 <?php endif; ?>

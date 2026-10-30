@@ -138,7 +138,7 @@ $title = match ($view) {
 <?php require __DIR__ . '/footer.php'; ?>
 
 <?php if ($view !== 'gone'): ?>
-<script>window.TRANSFER = <?= json_encode(['csrf' => $csrf, 'base' => '/' . $kind . '/' . $link['slug'], 'title' => $info['title'] ?? ''], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) ?>;</script>
+<script type="application/json" id="boot"><?= json_encode(['csrf' => $csrf, 'base' => '/' . $kind . '/' . $link['slug'], 'title' => $info['title'] ?? ''], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) ?></script>
 <?php if ($view === 'request'): ?><script src="<?= e(asset_url('uploader.js')) ?>"></script><?php endif; ?>
 <script src="<?= e(asset_url('public.js')) ?>"></script>
 <?php endif; ?>

@@ -303,6 +303,37 @@ check('beim Löschen: erst Vorschau, dann Datei bei Bunny', true,
     in_array($pKey, $deleted, true) && array_search($pKey, $deleted, true) < array_search($blobKey, $deleted, true));
 check('Zeile in previews weg', 0, (int)db_one('SELECT COUNT(*) c FROM previews')['c']);
 
+echo "\nSicherung\n";
+require __DIR__ . '/../backup.php';
+$bdir = "$tmp/backups";
+check('Standardordner neben der Datenbank', $bdir, backup_dir());
+$nodes = (int)db_one('SELECT COUNT(*) c FROM nodes')['c'];
+$b1 = backup_create($bdir, '2026-10-01');
+$copy = new SQLite3($b1, SQLITE3_OPEN_READONLY);
+check('Sicherung hat dieselben Nodes', $nodes, (int)$copy->querySingle('SELECT COUNT(*) FROM nodes'));
+check('Sicherung ohne WAL', 'delete', (string)$copy->querySingle('PRAGMA journal_mode'));
+$copy->close();
+check('Rechte 0600', '600', substr(sprintf('%o', fileperms($b1)), -3));
+check('keine Temp-Datei übrig', [], glob("$bdir/.*.tmp"));
+foreach (['2026-10-02', '2026-10-03', '2026-10-04'] as $d) {
+    backup_create($bdir, $d);
+}
+file_put_contents("$bdir/fremd.txt", 'x');
+check('Rotation löscht die ältesten', 2, backup_prune($bdir, 2));
+check('übrig: die zwei neuesten plus fremde Datei', ['fremd.txt', 'transfer-2026-10-03.sqlite', 'transfer-2026-10-04.sqlite'],
+    array_values(array_diff(scandir($bdir), ['.', '..'])));
+$remote = ['db/transfer-2026-10-01.sqlite' => 1, 'db/transfer-2026-10-02.sqlite' => 1, 'db/notiz.txt' => 1];
+$gone = backup_upload("$bdir/transfer-2026-10-04.sqlite", 2,
+    function (string $k, string $b) use (&$remote) { $remote[$k] = strlen($b); },
+    function (string $p) use (&$remote) { return array_map(fn($k) => ['key' => $k], array_keys($remote)); },
+    function (string $k) use (&$remote) { unset($remote[$k]); });
+$keys = array_keys($remote);
+sort($keys);
+check('Storage Zone: hochgeladen und rotiert', [1, ['db/notiz.txt', 'db/transfer-2026-10-02.sqlite', 'db/transfer-2026-10-04.sqlite']],
+    [$gone, $keys]);
+array_map('unlink', glob("$bdir/*"));
+rmdir($bdir);
+
 array_map('unlink', glob("$tmp/*"));
 rmdir($tmp);
 echo "\n$pass ok, $fail fehlgeschlagen\n";

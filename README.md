@@ -90,7 +90,8 @@ server/
   previews.php       Vorschaubilder annehmen, ablegen, an Listen hängen
   admin.php          Admin-Endpunkte
   public.php         Kundenseiten /s/… und /u/…: Passwort, Liste, Download, Upload
-  cron.php           nächtliches Aufräumen (nur CLI)
+  cron.php           nächtliche Sicherung und Aufräumen (nur CLI)
+  backup.php         Sicherung der SQLite-Datenbank, Rotation, optional Kopie nach db/
   views/admin.php, views/public.php, views/footer.php (wie auf maxlamm.de)
   assets/            admin.js, uploader.js, public.js, login.js, style.css, Schriften, Logo
   .htaccess
@@ -162,6 +163,45 @@ In `config.php` eintragen:
 
 Leert abgelaufenen Papierkorb, löscht verwaiste Dateien bei Bunny und
 verwirft Uploads, die seit 9 Tagen offen sind (Bunny verwirft sie nach 10).
+
+Vorher sichert der Cronjob die Datenbank. Ohne Ausgabe lief alles. Ein
+Fehler steht auf stderr, der Exit-Code ist 1, das Aufräumen läuft trotzdem.
+Cron schickt die Ausgabe nur dann per Mail, wenn im Crontab `MAILTO=…` steht.
+
+### Sicherung der Datenbank
+
+Ohne die SQLite-Datei liegen bei Bunny nur Dateien mit Zufallsnamen. Deshalb
+sichert `cron.php` die Datenbank jede Nacht vor dem Aufräumen:
+
+- `SQLite3::backup()`, keine Dateikopie (die Datenbank läuft im WAL-Modus).
+- Erst eine Temp-Datei, dann `PRAGMA integrity_check`, dann umbenennen in
+  `transfer-YYYY-MM-DD.sqlite`. Eine kaputte Sicherung verdrängt keine gute.
+- Ordner `BACKUP_DIR`, Standard `/home/maxlamm/transfer-data/backups`
+  (neben der Datenbank, außerhalb von `html/`, `deploy.sh` fasst ihn nicht an).
+  Rechte 0700 und 0600.
+- `BACKUP_KEEP` Generationen, Standard 14. Die Rotation löscht nur Dateien
+  mit genau diesem Namensmuster.
+- Optional `BACKUP_TO_STORAGE => true`: Kopie unter `db/` in der Storage
+  Zone, dort ebenfalls `BACKUP_KEEP` Generationen. Das Aufräumen bei Bunny
+  löscht nur Keys aus der Tabelle `blobs`, `db/` bleibt unberührt. Die Pull
+  Zone liefert `db/` nur mit gültigem Token aus.
+
+Prüfen nach dem Deploy, auf dem Uberspace:
+
+```
+php /var/www/virtual/maxlamm/html/transfer/cron.php; echo $?
+ls -la /home/maxlamm/transfer-data/backups
+```
+
+Wiederherstellen:
+
+1. Den Cronjob für die Dauer auskommentieren (`crontab -e`).
+2. Die aktuelle Datenbank wegschieben, mit `-wal` und `-shm`:
+   `mv transfer.sqlite transfer.sqlite.alt` (die beiden anderen genauso).
+3. Die Sicherung zurückkopieren:
+   `cp backups/transfer-YYYY-MM-DD.sqlite transfer.sqlite && chmod 600 transfer.sqlite`
+4. `https://transfer.maxlamm.de/admin` öffnen und die Dateiliste prüfen.
+5. Den Cronjob wieder aktivieren.
 
 ### Zweiter Faktor (optional)
 

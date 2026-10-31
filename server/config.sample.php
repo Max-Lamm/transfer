@@ -17,6 +17,13 @@ return [
     // Bedarf angelegt.
     'DB_PATH' => '/home/maxlamm/transfer-data/transfer.sqlite',
 
+    // Optional: nächtliche Sicherung der Datenbank (cron.php). Ohne Eintrag gilt
+    // <Ordner von DB_PATH>/backups und 14 Generationen. BACKUP_TO_STORAGE legt
+    // zusätzlich eine Kopie unter db/ in der Storage Zone ab.
+    'BACKUP_DIR'        => '/home/maxlamm/transfer-data/backups',
+    'BACKUP_KEEP'       => 14,
+    'BACKUP_TO_STORAGE' => false,
+
     // Tage, die Gelöschtes im Papierkorb bleibt, bevor es auch bei Bunny weg ist.
     'TRASH_DAYS' => 30,
 

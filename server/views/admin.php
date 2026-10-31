@@ -14,7 +14,7 @@
 </head>
 <body>
 <header class="top">
-  <a class="brand" href="/admin#/">
+  <a class="brand" href="https://tools.maxlamm.de" aria-label="maxlamm Tools">
     <img class="brand__mark" src="/assets/logo.png" alt="" width="28" height="28">
     <span class="brand__name">maxlamm</span>
     <span class="brand__app">Transfer</span>

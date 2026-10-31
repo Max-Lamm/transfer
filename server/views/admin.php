@@ -9,6 +9,7 @@
 <meta name="robots" content="noindex, nofollow">
 <title>Transfer · maxlamm</title>
 <link rel="icon" href="/assets/logo.png" type="image/png">
+<link rel="stylesheet" href="<?= e(asset_url('base.css')) ?>">
 <link rel="stylesheet" href="<?= e(asset_url('style.css')) ?>">
 </head>
 <body>
@@ -31,7 +32,6 @@
 <?php if (!$loggedIn): ?>
 <main class="login">
   <form id="login" class="login__card">
-    <p class="section-label">Intern</p>
     <h1>Transfer</h1>
     <label for="password">Passwort</label>
     <input type="password" id="password" name="password" autocomplete="current-password" autofocus required>

@@ -1,140 +1,8 @@
 /* ============================================================
    maxlamm Transfer
-   Dunkles Token-Set wie review.maxlamm.de: die Kundenseiten zeigen
-   Footage, und die Verwaltung soll sich wie dieselbe Werkstatt anfühlen.
-   Schriften lokal, kein Request an Drittserver.
+   Nur Transfer-Eigenes. Tokens, Knöpfe, Formulare, Dialog, Toast, Footer
+   und Kopf kommen aus base.css (Quelle: ~/Code/tools/maxlamm-ui).
    ============================================================ */
-
-@font-face {
-  font-family: 'Raleway';
-  font-style: normal;
-  font-weight: 100 900;
-  font-display: swap;
-  src: url('/assets/raleway-variable.woff2') format('woff2');
-}
-@font-face {
-  font-family: 'Work Sans';
-  font-style: normal;
-  font-weight: 100 900;
-  font-display: swap;
-  src: url('/assets/work-sans-variable.woff2') format('woff2');
-}
-
-:root {
-  color-scheme: dark;
-  --bg:           #1a1a1a;
-  --bg-dark:      #141414;
-  --bg-card:      #222222;
-  --bg-raised:    #2a2a2a;
-  --text:         #d4d4d4;
-  --text-light:   #999999;
-  --text-white:   #f0f0f0;
-  --accent:       #E8554E;
-  --accent-hover: #c94a3f;
-  --border:       #2a2a2a;
-  --border-strong:#333333;
-
-  --font-body:    'Raleway', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  --font-display: 'Work Sans', var(--font-body);
-
-  --max-width: 1200px;
-  --gap: 2rem;
-  --transition: 0.2s ease;
-}
-
-*, *::before, *::after { box-sizing: border-box; }
-
-body {
-  margin: 0;
-  min-height: 100vh;
-  background: var(--bg);
-  color: var(--text);
-  font-family: var(--font-body);
-  font-size: 15px;
-  line-height: 1.6;
-  -webkit-font-smoothing: antialiased;
-}
-
-button { font: inherit; color: inherit; }
-[hidden] { display: none !important; }
-.muted { color: var(--text-light); }
-.msg { color: var(--accent); }
-.hint { color: var(--text-light); font-size: 13px; margin: 1rem 0 0; }
-
-/* ---------- Kopf ---------- */
-
-.top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  max-width: var(--max-width);
-  margin: 0 auto;
-  padding: 1.25rem 16px;
-}
-.brand { display: flex; align-items: center; gap: 0.6rem; color: var(--text-white); text-decoration: none; }
-.brand__mark { border-radius: 4px; }
-.brand__name { font-weight: 700; color: var(--accent); letter-spacing: 0.02em; }
-.brand__app {
-  font-size: 11px; font-weight: 600; letter-spacing: 3px; text-transform: uppercase;
-  color: var(--text-light); padding-left: 0.6rem; border-left: 1px solid var(--border-strong);
-}
-.top__nav { display: flex; align-items: center; gap: 1.5rem; font-size: 14px; }
-.top__nav a { color: var(--text-light); text-decoration: none; font-weight: 600; transition: color var(--transition); }
-.top__nav a:hover, .top__nav a.is-active { color: var(--text-white); }
-.top__nav a.is-active { box-shadow: 0 1px 0 var(--accent); }
-
-/* ---------- Knöpfe ---------- */
-
-.btn {
-  display: inline-block;
-  font-weight: 600;
-  letter-spacing: 0.03em;
-  font-size: 0.85rem;
-  padding: 0.6rem 1.2rem;
-  background: var(--accent);
-  color: var(--bg-dark);
-  border: 1px solid var(--accent);
-  border-radius: 3px;
-  cursor: pointer;
-  transition: background var(--transition), border-color var(--transition), color var(--transition);
-}
-.btn:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
-.btn:disabled { opacity: 0.4; cursor: default; }
-.btn--ghost { background: transparent; color: var(--text); border-color: var(--border-strong); }
-.btn--ghost:hover { background: var(--bg-raised); border-color: #444; }
-.btn--danger { color: var(--accent); border-color: var(--accent); }
-.btn--danger:hover { background: var(--accent); color: var(--bg-dark); }
-.btn--danger-solid { background: var(--accent); }
-
-.linkbtn {
-  background: none; border: 0; padding: 0; cursor: pointer;
-  color: var(--text-light); font-size: 13px; font-weight: 600;
-  transition: color var(--transition);
-}
-.linkbtn:hover { color: var(--text-white); }
-.linkbtn--danger:hover { color: var(--accent); }
-
-.section-label {
-  font-size: 11px; letter-spacing: 3px; text-transform: uppercase; color: var(--accent); font-weight: 600;
-  border-bottom: 1px solid var(--border); padding-bottom: 0.3rem; margin: 0 0 1rem;
-}
-
-/* ---------- Login ---------- */
-
-.login { display: grid; place-items: center; padding: 10vh 16px; }
-.login__card { width: min(360px, 100%); display: grid; gap: 0.6rem; }
-.login__card h1 {
-  font-family: var(--font-display); font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em;
-  color: var(--text-white); margin: 0 0 1rem; font-size: 1.8rem;
-}
-.login__card label { font-size: 13px; color: var(--text-light); }
-input[type=text], input[type=password] {
-  font: inherit; color: var(--text-white); background: var(--bg-dark);
-  border: 1px solid var(--border-strong); border-radius: 3px; padding: 0.65rem 0.75rem; width: 100%;
-}
-input[type=text]:focus, input[type=password]:focus { outline: none; border-color: var(--text-light); }
-input[type=checkbox] { accent-color: var(--accent); width: 15px; height: 15px; margin: 0; cursor: pointer; }
 
 /* ---------- Dateiverwaltung ---------- */
 
@@ -158,13 +26,6 @@ input[type=checkbox] { accent-color: var(--accent); width: 15px; height: 15px; m
 .crumbs--small .crumb { font-size: 0.85rem; }
 .crumbs--small .crumb__sep { font-size: 0.85rem; }
 
-.notice {
-  margin: 1rem 0 0; padding: 0.9rem 1rem; border: 1px solid var(--border-strong); border-left: 2px solid var(--accent);
-  border-radius: 4px; background: var(--bg-card); font-size: 14px;
-}
-.notice p { margin: 0 0 0.4rem; }
-.notice ul { margin: 0; padding-left: 1.1rem; }
-.notice li { margin: 0.2rem 0; }
 
 .selbar {
   position: sticky; top: 0; z-index: 5;
@@ -190,7 +51,7 @@ input[type=checkbox] { accent-color: var(--accent); width: 15px; height: 15px; m
 }
 .row:not(.row--head):hover { background: var(--bg-card); }
 .row.is-selected { background: var(--bg-raised); }
-.row.is-drop { background: var(--bg-raised); box-shadow: inset 2px 0 0 var(--accent); }
+.row.is-drop { background: var(--bg-raised); box-shadow: inset 0 0 0 1px var(--accent); }
 .c-check { display: flex; justify-content: center; }
 .c-name { min-width: 0; }
 .c-size, .c-date, .c-from { color: var(--text-light); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -224,7 +85,7 @@ button.name:hover { color: var(--accent); }
   background: none; border: 0; border-radius: 4px; cursor: pointer; color: var(--text-light);
   transition: color var(--transition), background var(--transition);
 }
-.ibtn:hover, .ibtn:focus-visible { color: var(--text-white); background: var(--bg-raised); outline: none; }
+.ibtn:hover, .ibtn:focus-visible { color: var(--text-white); background: var(--bg-raised); }
 .ibtn--danger:hover, .ibtn--danger:focus-visible { color: var(--accent); }
 .ibtn--bar { width: 36px; height: 36px; color: var(--text); }
 /* Kurzer eigener Tooltip, der native kommt erst nach über einer Sekunde. */
@@ -257,7 +118,8 @@ button.name:hover { color: var(--accent); }
   background: none; border: 0; border-radius: 4px; cursor: pointer; text-align: left; font-size: 14px; color: var(--text);
 }
 .ctx__item .icon { color: var(--text-light); }
-.ctx__item:hover, .ctx__item:focus-visible { background: var(--bg-raised); color: var(--text-white); outline: none; }
+.ctx__item:hover, .ctx__item:focus-visible { background: var(--bg-raised); color: var(--text-white); }
+.ctx__item:focus-visible { outline-offset: -2px; }
 .ctx__item--danger:hover, .ctx__item--danger:focus-visible, .ctx__item--danger:hover .icon { color: var(--accent); }
 
 /* ---------- Upload-Warteschlange ---------- */
@@ -292,24 +154,6 @@ button.name:hover { color: var(--accent); }
 .qitem--error .qitem__bar span { background: var(--accent); opacity: 0.4; }
 .qitem__x { margin-left: 0.6rem; font-size: 15px; line-height: 1; }
 
-/* ---------- Toast und Dialog ---------- */
-
-.toast {
-  position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 30;
-  display: flex; gap: 1rem; align-items: center; max-width: calc(100vw - 32px);
-  padding: 0.7rem 1rem; background: var(--text-white); color: var(--bg-dark); border-radius: 4px; font-size: 14px; font-weight: 600;
-}
-.toast .linkbtn { color: var(--accent); }
-.toast .linkbtn:hover { color: var(--accent-hover); }
-
-.dlg {
-  width: min(480px, calc(100vw - 32px)); padding: 1.5rem; border: 1px solid var(--border-strong); border-radius: 8px;
-  background: var(--bg-card); color: var(--text);
-}
-.dlg::backdrop { background: rgba(0, 0, 0, 0.6); }
-.dlg h2 { margin: 0 0 1rem; font-size: 1rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-white); }
-.dlg p { margin: 0 0 1rem; }
-.dlg__btns { display: flex; justify-content: flex-end; gap: 0.5rem; margin-top: 1.25rem; }
 .picker { margin-top: 0.75rem; max-height: 45vh; overflow-y: auto; border-top: 1px solid var(--border); }
 .picker__row {
   display: block; width: 100%; text-align: left; padding: 0.55rem 0.25rem; border: 0; border-bottom: 1px solid var(--border);
@@ -318,22 +162,6 @@ button.name:hover { color: var(--accent); }
 .picker__row::after { content: '/'; color: var(--text-light); font-weight: 400; margin-left: 0.1rem; }
 .picker__row:hover { background: var(--bg-raised); }
 .picker__row:disabled { color: var(--text-light); cursor: default; background: none; }
-
-/* ---------- Formulare in Dialogen ---------- */
-
-textarea, input[type=date], input[type=number] {
-  font: inherit; color: var(--text-white); background: var(--bg-dark);
-  border: 1px solid var(--border-strong); border-radius: 3px; padding: 0.65rem 0.75rem; width: 100%;
-}
-textarea { resize: vertical; min-height: 4.5rem; }
-input[type=date] { width: auto; }
-input[type=date]:disabled { opacity: 0.4; }
-textarea:focus, input[type=date]:focus, input[type=number]:focus { outline: none; border-color: var(--text-light); }
-.field { display: grid; gap: 0.35rem; margin-bottom: 0.9rem; }
-.field > label { font-size: 13px; color: var(--text-light); }
-.field__row { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; min-height: 2.6rem; }
-.field__hint { font-size: 12px; color: var(--text-light); margin: 0.35rem 0 0 !important; }
-.check { display: inline-flex; align-items: center; gap: 0.45rem; font-size: 14px; cursor: pointer; }
 .dlg__target { color: var(--text-light); font-size: 13px; margin-top: -0.5rem !important; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dlg .msg:empty { display: none; }
 
@@ -364,11 +192,6 @@ textarea:focus, input[type=date]:focus, input[type=number]:focus { outline: none
 .lrow__target { color: var(--text); font-weight: 400; font-size: 13px; }
 button.lrow__target:hover { color: var(--accent); }
 .lrow--expired .lrow__name, .lrow--revoked .lrow__name, .lrow--gone .lrow__name { color: var(--text-light); }
-.badge {
-  flex-shrink: 0; font-size: 10px; letter-spacing: 1.5px; text-transform: uppercase; font-weight: 600;
-  padding: 0.1rem 0.45rem; border-radius: 3px; border: 1px solid var(--border-strong); color: var(--text-light);
-}
-.badge--active { color: var(--accent); border-color: rgba(232, 85, 78, 0.5); }
 
 /* ---------- Kundenseiten ---------- */
 
@@ -392,8 +215,6 @@ a.crumb { text-decoration: none; }
 .row--pub .c-actions { opacity: 1; }
 .row--pub a.name { text-decoration: none; }
 .row--pub a.name:hover { color: var(--accent); }
-.btn--small { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.4rem 0.8rem; text-decoration: none; }
-a.btn { text-decoration: none; }
 .pub__main a.btn--ghost { color: var(--text); }
 
 .dropzone {
@@ -476,23 +297,6 @@ a.btn { text-decoration: none; }
 .viewer__count { position: absolute; top: 12px; left: 16px; font-size: 13px; }
 body.is-viewing { overflow: hidden; }
 
-/* ---------- Footer wie auf maxlamm.de ---------- */
-
-body.pub { display: flex; flex-direction: column; }
-body.pub > main, body.pub > .top { flex: 0 0 auto; width: 100%; }
-body.pub > main { flex-grow: 1; }
-.site-footer { padding: 4rem 16px 2rem; text-align: center; background: var(--bg-dark); }
-.footer-logo { display: flex; flex-direction: column; align-items: center; margin-bottom: 1rem; }
-.footer-logo img { display: block; margin-bottom: 0.5rem; }
-.footer-logo__text { font-family: var(--font-body); font-weight: 700; font-size: 1.3rem; color: var(--accent); }
-.footer-logo__sub { font-style: italic; font-weight: 300; font-size: 0.85rem; color: var(--text-light); }
-.footer-copyright { color: var(--text-light); font-size: 0.85rem; margin: 1rem 0; }
-.footer-social { display: flex; justify-content: center; gap: 1.5rem; margin: 1.5rem 0; }
-.footer-social a { color: var(--text); transition: color var(--transition); }
-.footer-social a:hover { color: var(--accent); }
-.footer-nav { display: flex; justify-content: center; gap: 1.5rem; flex-wrap: wrap; margin-top: 1rem; }
-.footer-nav a { color: var(--text-light); font-size: 0.8rem; text-decoration: none; transition: color var(--transition); }
-.footer-nav a:hover { color: var(--text-white); }
 
 /* ---------- Schmal ---------- */
 

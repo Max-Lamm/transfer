@@ -1,0 +1,283 @@
+/* ============================================================
+   maxlamm UI-Basis
+   Gemeinsame Quelle für transfer, review und share.maxlamm.de.
+   Blaupause ist Transfer. NICHT in den Tools bearbeiten:
+   Quelle ist ~/Code/tools/maxlamm-ui/base.css, `sync.sh` kopiert sie.
+   Dunkles Token-Set, Schriften lokal, kein Request an Drittserver.
+   ============================================================ */
+
+@font-face {
+  font-family: 'Raleway';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('/assets/raleway-variable.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Work Sans';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('/assets/work-sans-variable.woff2') format('woff2');
+}
+
+:root {
+  color-scheme: dark;
+  --bg:           #1a1a1a;
+  --bg-dark:      #141414;
+  --bg-card:      #222222;
+  --bg-raised:    #2a2a2a;
+  --text:         #d4d4d4;
+  --text-light:   #999999;
+  --text-white:   #f0f0f0;
+  --accent:       #E8554E;
+  --accent-hover: #c94a3f;
+  --border:       #2a2a2a;
+  --border-strong:#333333;
+
+  --font-body:    'Raleway', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-display: 'Work Sans', var(--font-body);
+
+  --max-width: 1200px;
+  --gap: 2rem;
+  --transition: 0.2s ease;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html { scrollbar-color: var(--border-strong) var(--bg); }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: 15px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection { background: rgba(232, 85, 78, 0.45); color: var(--text-white); }
+
+button { font: inherit; color: inherit; }
+[hidden] { display: none !important; }
+.muted { color: var(--text-light); }
+.msg, .error { color: var(--accent); }
+.msg:empty { display: none; }
+.hint { color: var(--text-light); font-size: 13px; margin: 1rem 0 0; }
+
+/* Tastaturfokus ist überall sichtbar, mit der Maus nie. */
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+a:focus-visible, .btn:focus-visible, .ibtn:focus-visible { border-radius: 3px; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}
+
+/* ---------- Kopf ---------- */
+
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  max-width: var(--max-width);
+  margin: 0 auto;
+  padding: 1.25rem 16px;
+}
+.brand { display: flex; align-items: center; gap: 0.6rem; color: var(--text-white); text-decoration: none; border: 0; }
+.brand__mark { border-radius: 4px; }
+.brand__name { font-weight: 700; color: var(--accent); letter-spacing: 0.02em; }
+.brand__app {
+  font-size: 11px; font-weight: 600; letter-spacing: 3px; text-transform: uppercase;
+  color: var(--text-light); padding-left: 0.6rem; border-left: 1px solid var(--border-strong);
+}
+.top__nav { display: flex; align-items: center; gap: 1.5rem; font-size: 14px; }
+.top__nav a { color: var(--text-light); text-decoration: none; font-weight: 600; transition: color var(--transition); }
+.top__nav a:hover, .top__nav a.is-active { color: var(--text-white); }
+.top__nav a.is-active { box-shadow: 0 1px 0 var(--accent); }
+
+/* ---------- Überschriften ---------- */
+
+.page-title, .login__card h1, .notice h1 {
+  font-family: var(--font-display); font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em;
+  color: var(--text-white); line-height: 1.15; margin: 0 0 0.6rem;
+  font-size: clamp(1.5rem, 4vw, 2.2rem); text-wrap: balance; overflow-wrap: anywhere;
+}
+.section-label {
+  font-size: 11px; letter-spacing: 3px; text-transform: uppercase; color: var(--accent); font-weight: 600;
+  border-bottom: 1px solid var(--border); padding-bottom: 0.3rem; margin: 0 0 1rem;
+}
+
+/* ---------- Knöpfe ---------- */
+
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem;
+  font-family: inherit; font-weight: 600; letter-spacing: 0.03em; font-size: 0.85rem; line-height: 1.4;
+  padding: 0.6rem 1.2rem;
+  background: var(--accent); color: var(--bg-dark);
+  border: 1px solid var(--accent); border-radius: 3px;
+  cursor: pointer; text-decoration: none; white-space: nowrap;
+  transition: background var(--transition), border-color var(--transition), color var(--transition);
+}
+.btn:hover:not(:disabled) { background: var(--accent-hover); border-color: var(--accent-hover); }
+.btn:disabled, .btn[aria-busy='true'] { opacity: 0.4; cursor: default; }
+.btn--ghost { background: transparent; color: var(--text); border-color: var(--border-strong); }
+.btn--ghost:hover:not(:disabled) { background: var(--bg-raised); border-color: #444; }
+.btn--quiet { background: var(--bg-raised); color: var(--text); border-color: var(--bg-raised); }
+.btn--quiet:hover:not(:disabled) { background: var(--border-strong); border-color: var(--border-strong); color: var(--text-white); }
+.btn--danger { background: transparent; color: var(--accent); border-color: var(--accent); }
+.btn--danger:hover:not(:disabled) { background: var(--accent); border-color: var(--accent); color: var(--bg-dark); }
+.btn--danger-solid { background: var(--accent); color: var(--bg-dark); }
+.btn--small { padding: 0.4rem 0.8rem; }
+
+.linkbtn {
+  background: none; border: 0; padding: 0; cursor: pointer;
+  color: var(--text-light); font-size: 13px; font-weight: 600;
+  transition: color var(--transition);
+}
+.linkbtn:hover { color: var(--text-white); }
+.linkbtn--danger:hover { color: var(--accent); }
+
+/* ---------- Formulare ---------- */
+
+input[type=text], input[type=password], input[type=email], input[type=url], input[type=search],
+input[type=number], input[type=date], textarea, select, input:not([type]) {
+  font: inherit; color: var(--text-white); background: var(--bg-dark);
+  border: 1px solid var(--border-strong); border-radius: 3px; padding: 0.65rem 0.75rem; width: 100%;
+  transition: border-color var(--transition), box-shadow var(--transition);
+}
+input::placeholder, textarea::placeholder { color: #7a7a7a; }
+input:hover, textarea:hover, select:hover { border-color: #444; }
+input:focus, textarea:focus, select:focus {
+  outline: none; border-color: var(--text-light); box-shadow: 0 0 0 1px var(--text-light);
+}
+input:disabled, textarea:disabled, select:disabled { opacity: 0.4; }
+input[type=date] { width: auto; }
+textarea { resize: vertical; min-height: 4.5rem; line-height: 1.6; }
+input[type=checkbox], input[type=radio] { accent-color: var(--accent); width: 15px; height: 15px; margin: 0; cursor: pointer; }
+
+select {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23999999' stroke-width='1.6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 0.8rem center; background-size: 12px 8px;
+  padding-right: 2.4rem; -webkit-appearance: none; appearance: none; cursor: pointer;
+}
+select option { background: var(--bg-dark); color: var(--text-white); }
+
+input[type=file] { padding: 0.5rem; color: var(--text-light); font-size: 0.85rem; }
+input[type=file]::file-selector-button {
+  font: inherit; font-weight: 600; letter-spacing: 0.03em; font-size: 0.8rem;
+  padding: 0.45rem 1rem; margin-right: 0.75rem;
+  background: var(--bg-raised); color: var(--text-white); border: 0; border-radius: 3px; cursor: pointer;
+  transition: background var(--transition);
+}
+input[type=file]::file-selector-button:hover { background: var(--border-strong); }
+
+.field { display: grid; gap: 0.35rem; margin-bottom: 0.9rem; }
+label, .field > label { font-size: 13px; color: var(--text-light); }
+.field__row { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; min-height: 2.6rem; }
+.field__hint { font-size: 12px; color: var(--text-light); margin: 0.35rem 0 0; }
+.check, label.check, label.radio { display: inline-flex; align-items: center; gap: 0.45rem; font-size: 14px; color: var(--text); cursor: pointer; }
+
+/* ---------- Login und Passwortseiten ---------- */
+
+.login { display: grid; place-items: center; padding: 10vh 16px; }
+.login__card { width: min(360px, 100%); display: grid; gap: 0.6rem; }
+.login__card h1 { font-size: 1.8rem; margin: 0 0 1rem; }
+.login__card .btn { margin-top: 0.4rem; }
+
+/* ---------- Hinweise und Markierungen ---------- */
+
+.notice {
+  margin: 1rem 0 0; padding: 0.9rem 1rem; border: 1px solid var(--border-strong);
+  border-radius: 4px; background: var(--bg-card); font-size: 14px;
+}
+.notice p { margin: 0 0 0.4rem; }
+.notice ul { margin: 0; padding-left: 1.1rem; }
+.notice li { margin: 0.2rem 0; }
+
+/* Leerer Zustand oder Fehlerseite: eigene Seite, zentriert. */
+.empty { text-align: center; padding: 5rem 1rem; max-width: 480px; margin: 0 auto; color: var(--text-light); }
+.empty h1 { margin-bottom: 0.8rem; }
+.empty p { margin: 0.4rem 0; }
+
+.badge {
+  display: inline-block; flex-shrink: 0; font-size: 10px; letter-spacing: 1.5px; text-transform: uppercase; font-weight: 600;
+  padding: 0.1rem 0.45rem; border-radius: 3px; border: 1px solid var(--border-strong); color: var(--text-light);
+}
+.badge--active { color: var(--accent); border-color: rgba(232, 85, 78, 0.5); }
+.badge--solid { background: var(--accent); border-color: var(--accent); color: var(--bg-dark); }
+
+/* ---------- Tabelle ---------- */
+
+.table { width: 100%; border-collapse: collapse; }
+.table th, .table td {
+  text-align: left; padding: 0.7rem 0.6rem; border-bottom: 1px solid var(--border);
+  vertical-align: middle; font-size: 14px;
+}
+.table th { color: var(--text-light); font-weight: 600; font-size: 11px; letter-spacing: 2px; text-transform: uppercase; }
+.table tbody tr:hover { background: var(--bg-card); }
+.table td strong, .table td a.table__title { color: var(--text-white); font-weight: 600; text-decoration: none; }
+.table td a.table__title:hover { color: var(--accent); }
+.table .is-muted td strong, .table .is-muted a.table__title { color: var(--text-light); }
+.table__date { color: var(--text-light); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.table__actions { width: 1%; }
+.row-actions { display: flex; gap: 0.4rem; flex-wrap: nowrap; align-items: center; justify-content: flex-end; }
+.row-actions form { margin: 0; }
+.badges { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-top: 0.35rem; }
+.badges:empty { display: none; }
+
+/* ---------- Dialog und Toast ---------- */
+
+.dlg, .dialog {
+  width: min(480px, calc(100vw - 32px)); padding: 1.5rem; border: 1px solid var(--border-strong); border-radius: 8px;
+  background: var(--bg-card); color: var(--text);
+}
+.dlg::backdrop, .dialog::backdrop { background: rgba(0, 0, 0, 0.6); }
+.dlg h2, .dialog h2 { margin: 0 0 1rem; font-size: 1rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-white); }
+.dlg p { margin: 0 0 1rem; }
+.dlg__btns, .dialog__btns { display: flex; justify-content: flex-end; align-items: center; gap: 0.5rem; margin-top: 1.25rem; }
+
+.toast {
+  position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 30;
+  display: flex; gap: 1rem; align-items: center; max-width: calc(100vw - 32px);
+  padding: 0.7rem 1rem; background: var(--text-white); color: var(--bg-dark); border-radius: 4px; font-size: 14px; font-weight: 600;
+}
+.toast .linkbtn { color: var(--accent-hover); }
+.toast .linkbtn:hover { color: var(--bg-dark); }
+
+/* ---------- Footer wie auf maxlamm.de ---------- */
+
+body.pub { display: flex; flex-direction: column; }
+body.pub > main, body.pub > .app, body.pub > .top { flex: 0 0 auto; width: 100%; }
+body.pub > main, body.pub > .app { flex-grow: 1; }
+.site-footer { padding: 4rem 16px 2rem; text-align: center; background: var(--bg-dark); margin-top: auto; }
+.footer-logo { display: flex; flex-direction: column; align-items: center; margin-bottom: 1rem; }
+.footer-logo img { display: block; margin-bottom: 0.5rem; }
+.footer-logo__text { font-family: var(--font-body); font-weight: 700; font-size: 1.3rem; color: var(--accent); }
+.footer-logo__sub { font-style: italic; font-weight: 300; font-size: 0.85rem; color: var(--text-light); }
+.footer-copyright { color: var(--text-light); font-size: 0.85rem; margin: 1rem 0; }
+.footer-social { display: flex; justify-content: center; gap: 1.5rem; margin: 1.5rem 0; }
+.footer-social a { color: var(--text); transition: color var(--transition); }
+.footer-social a:hover { color: var(--accent); }
+.footer-nav { display: flex; justify-content: center; gap: 1.5rem; flex-wrap: wrap; margin-top: 1rem; }
+.footer-nav a { color: var(--text-light); font-size: 0.8rem; text-decoration: none; transition: color var(--transition); }
+.footer-nav a:hover { color: var(--text-white); }
+
+/* ---------- Touch ---------- */
+
+@media (pointer: coarse) {
+  .btn, input[type=text], input[type=password], input[type=email], input:not([type]), select { min-height: 44px; }
+  .footer-social a, .footer-nav a { padding: 0.5rem; }
+}
+@media (max-width: 720px) {
+  .brand__app { display: none; }
+  .row-actions { flex-wrap: wrap; }
+}
+
+.visually-hidden {
+  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden;
+  clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+}
+.top__nav form { margin: 0; }

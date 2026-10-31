@@ -24,6 +24,7 @@ $title = match ($view) {
 <meta name="referrer" content="no-referrer">
 <title><?= e($title) ?> · maxlamm</title>
 <link rel="icon" href="/assets/logo.png" type="image/png">
+<link rel="stylesheet" href="<?= e(asset_url('base.css')) ?>">
 <link rel="stylesheet" href="<?= e(asset_url('style.css')) ?>">
 </head>
 <body class="pub">
@@ -37,7 +38,6 @@ $title = match ($view) {
 
 <?php if ($view === 'gone'): ?>
 <main class="pub__main pub__main--narrow">
-  <p class="section-label">Transfer</p>
   <h1 class="pub__title"><?= e(match ($state) {
       'expired' => 'Link abgelaufen',
       'revoked' => 'Link beendet',
@@ -53,7 +53,6 @@ $title = match ($view) {
 <?php elseif ($view === 'locked'): ?>
 <main class="pub__main pub__main--narrow">
   <form id="unlock" class="login__card">
-    <p class="section-label"><?= $kind === 's' ? 'Download' : 'Upload' ?></p>
     <h1 class="pub__title">Passwort erforderlich</h1>
     <label for="password">Passwort</label>
     <input type="password" id="password" autocomplete="current-password" autofocus required>
@@ -65,7 +64,6 @@ $title = match ($view) {
 <?php elseif ($view === 'share'): ?>
 <main class="pub__main" id="share">
   <div class="pub__head">
-    <p class="section-label">Download</p>
     <h1 class="pub__title"><?= e($info['title']) ?></h1>
     <?php if ($info['note'] !== ''): ?><p class="pub__note"><?= nl2br(e($info['note'])) ?></p><?php endif; ?>
     <p class="pub__meta">
@@ -92,7 +90,6 @@ $title = match ($view) {
 <?php else: ?>
 <main class="pub__main" id="request">
   <div class="pub__head">
-    <p class="section-label">Upload</p>
     <h1 class="pub__title"><?= e($info['title']) ?></h1>
     <?php if ($info['note'] !== ''): ?><p class="pub__note"><?= nl2br(e($info['note'])) ?></p><?php endif; ?>
     <?php

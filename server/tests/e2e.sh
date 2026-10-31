@@ -6,7 +6,13 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 TMP="$(mktemp -d)"
-trap 'kill $(jobs -p) 2>/dev/null || true; rm -rf "$TMP"' EXIT
+# Erst die Worker (PHP_CLI_SERVER_WORKERS), dann die Server. Sonst bleiben die
+# Worker auf den Ports hängen, und der nächste Lauf startet nicht.
+cleanup() {
+  for p in $(jobs -p); do pkill -P "$p" 2>/dev/null || true; kill "$p" 2>/dev/null || true; done
+  rm -rf "$TMP"
+}
+trap cleanup EXIT
 
 cat > "$TMP/config.php" <<PHP
 <?php return [

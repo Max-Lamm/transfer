@@ -68,7 +68,9 @@ let shot = async () => {};
   await page.waitForFunction(() => document.querySelectorAll('#list .row[data-id]').length === 1);
   expect((await names()).join() === 'Projekt Müller', 'Ordner angelegt');
   await row('Projekt Müller').locator('[data-open]').click();
-  await page.waitForFunction(() => location.hash.startsWith('#/f/'));
+  // Auf den geladenen Ordner warten, nicht nur auf die Adresse: Der Upload nimmt
+  // state.folderId, und das setzt erst load() nach dem hashchange.
+  await page.waitForFunction(() => document.querySelector('#crumbs').textContent.includes('Projekt Müller'));
   ok('Ordner geöffnet');
 
   /* Ordner-Upload mit Struktur */
@@ -225,7 +227,9 @@ let shot = async () => {};
   await page.keyboard.press('Enter');
   await waitNames(['Lieferung']);
   await row('Lieferung').locator('[data-open]').click();
-  await page.waitForFunction(() => location.hash.startsWith('#/f/'));
+  // Auf den geladenen Ordner warten, nicht nur auf die Adresse: Der Upload nimmt
+  // state.folderId, und das setzt erst load() nach dem hashchange.
+  await page.waitForFunction(() => document.querySelector('#crumbs').textContent.includes('Lieferung'));
   await page.setInputFiles('#pick-dir', path.join(dataDir, 'Karte'));
   await queueDone();
   await page.setInputFiles('#pick-files', path.join(dataDir, 'Karte/A001/c2.mov'));
@@ -330,8 +334,12 @@ let shot = async () => {};
   await cp.setInputFiles('#pick-files', path.join(dataDir, 'Karte/A001/c1.mov'));
   await cp.waitForFunction(() => /^Fertig/.test(document.getElementById('q-title').textContent), null, { timeout: 30000 });
   ok('Externer Upload fertig');
-  const foreign = await cp.evaluate(async () => (await fetch(window.TRANSFER.base + '/api/preview?id=1', {
-    method: 'POST', headers: { 'Content-Type': 'image/jpeg', 'X-CSRF-Token': window.TRANSFER.csrf }, body: 'x' })).status);
+  // Startdaten stehen seit der CSP im JSON-Block #boot, nicht mehr in window.TRANSFER.
+  const foreign = await cp.evaluate(async () => {
+    const cfg = JSON.parse(document.getElementById('boot').textContent);
+    return (await fetch(cfg.base + '/api/preview?id=1', {
+      method: 'POST', headers: { 'Content-Type': 'image/jpeg', 'X-CSRF-Token': cfg.csrf }, body: 'x' })).status;
+  });
   expect(foreign === 403, 'Upload-Seite: Vorschau nur für eigene Uploads', String(foreign));
   const pBefore = objects().filter((o) => o.includes('/p/')).length;
   await cp.setInputFiles('#pick-files', path.join(dataDir, 'Bilder/foto.jpg'));

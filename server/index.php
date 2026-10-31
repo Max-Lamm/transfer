@@ -27,9 +27,9 @@ if (php_sapi_name() === 'cli-server' && $path !== '/index.php') {
     }
 }
 
-// Erst nur melden, nicht blockieren: echte Uploads, CDN-Vorschauen und Downloads
-// lassen sich lokal nicht prüfen. Nach der Prüfung auf false setzen.
-const CSP_REPORT_ONLY = true;
+// Scharf seit 2026-10-31. Auf true setzen, wenn eine neue Quelle erst nur
+// gemeldet statt blockiert werden soll.
+const CSP_REPORT_ONLY = false;
 header((CSP_REPORT_ONLY ? 'Content-Security-Policy-Report-Only: ' : 'Content-Security-Policy: ') . csp_header());
 
 /* ---------- Login ---------- */

@@ -25,7 +25,7 @@ Verschieben, Umbenennen und Kopieren kosten bei Bunny deshalb nichts, eine
 Kopie zeigt auf dieselbe Datei. Erst wenn keine Datei mehr auf ein Objekt
 zeigt, löscht der Server es bei Bunny.
 
-**Papierkorb:** Gelöschtes bleibt 30 Tage (`TRASH_DAYS`), dann räumt der
+**Papierkorb:** Gelöschtes bleibt 14 Tage (`TRASH_DAYS`), dann räumt der
 Cronjob es endgültig weg, auch bei Bunny.
 
 **Upload:** S3-Multipart. Der Server legt den Upload an und signiert die
@@ -164,9 +164,13 @@ In `config.php` eintragen:
 Leert abgelaufenen Papierkorb, löscht verwaiste Dateien bei Bunny und
 verwirft Uploads, die seit 9 Tagen offen sind (Bunny verwirft sie nach 10).
 
-Vorher sichert der Cronjob die Datenbank. Ohne Ausgabe lief alles. Ein
-Fehler steht auf stderr, der Exit-Code ist 1, das Aufräumen läuft trotzdem.
-Cron schickt die Ausgabe nur dann per Mail, wenn im Crontab `MAILTO=…` steht.
+Vorher sichert der Cronjob die Datenbank. Ein Fehler steht auf stderr, der
+Exit-Code ist 1, das Aufräumen läuft trotzdem.
+
+Sonst schreibt der Cronjob nur dann etwas, wenn Einträge im Papierkorb in den
+nächsten 3 Tagen endgültig gelöscht werden (`TRASH_WARN_DAYS` in `cron.php`).
+Cron schickt jede Ausgabe per Mail, wenn im Crontab `MAILTO=…` steht. Ohne
+Ausgabe kommt keine Mail.
 
 ### Sicherung der Datenbank
 

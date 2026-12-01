@@ -25,7 +25,7 @@ return [
     'BACKUP_TO_STORAGE' => false,
 
     // Tage, die Gelöschtes im Papierkorb bleibt, bevor es auch bei Bunny weg ist.
-    'TRASH_DAYS' => 30,
+    'TRASH_DAYS' => 14,
 
     // Bunny Storage, S3-Schnittstelle (Storage → Zone → „Access“):
     //   Access Key ID     = Name der Storage Zone

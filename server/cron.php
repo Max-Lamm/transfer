@@ -6,6 +6,10 @@ declare(strict_types=1);
  *   - Papierkorb: älter als TRASH_DAYS endgültig löschen
  *   - Dateien bei Bunny löschen, auf die keine Datei mehr zeigt
  *   - offene Uploads nach 9 Tagen verwerfen (Bunny verwirft sie nach 10)
+ *
+ * Ausgabe nur, wenn etwas im Papierkorb in den nächsten TRASH_WARN_DAYS Tagen
+ * endgültig gelöscht wird, oder bei einem Fehler (stderr). Cron schickt jede
+ * Ausgabe per MAILTO, ohne Ausgabe kommt keine Mail.
  */
 if (php_sapi_name() !== 'cli') {
     http_response_code(404);
@@ -29,11 +33,21 @@ try {
     $failed = true;
 }
 
-$purged  = trash_purge(null, (int)config()['TRASH_DAYS']);
-$blobs   = files_gc_blobs('s3_delete', 5000);
-$expired = uploads_expire(9);
+trash_purge(null, (int)config()['TRASH_DAYS']);
+files_gc_blobs('s3_delete', 5000);
+uploads_expire(9);
 
-if ($purged || $blobs || $expired) {
-    echo now_iso(), " Papierkorb: $purged, Bunny-Dateien gelöscht: $blobs, Uploads verworfen: $expired\n";
+const TRASH_WARN_DAYS = 3;
+$limit = time() + TRASH_WARN_DAYS * 86400;
+$soon  = array_filter(trash_list(), fn($n) => strtotime($n['purgeAt']) <= $limit);
+if ($soon) {
+    echo 'Transfer: ', count($soon) === 1 ? '1 Eintrag im Papierkorb wird' : count($soon) . ' Einträge im Papierkorb werden',
+        ' in den nächsten ', TRASH_WARN_DAYS, " Tagen endgültig gelöscht.\n\n";
+    foreach (array_reverse($soon) as $n) {
+        $from = $n['from'] === '' ? '' : ' (aus ' . $n['from'] . ')';
+        echo '- ', $n['kind'] === 'folder' ? 'Ordner' : 'Datei', ' „', $n['name'], '“', $from,
+            ', wird am ', date('d.m.Y', strtotime($n['purgeAt'])), " gelöscht\n";
+    }
+    echo "\nWiederherstellen: https://transfer.maxlamm.de/admin#/papierkorb\n";
 }
 exit($failed ? 1 : 0);

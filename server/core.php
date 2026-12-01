@@ -29,7 +29,7 @@ function config(): array {
     if ($missing) {
         fail_plain(500, 'config.php unvollständig: ' . implode(', ', $missing));
     }
-    $loaded['TRASH_DAYS'] ??= 30;
+    $loaded['TRASH_DAYS'] ??= 14;
     return $cfg = $loaded;
 }
 

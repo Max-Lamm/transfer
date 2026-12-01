@@ -302,6 +302,9 @@ let shot = async () => {};
   await page.waitForSelector('.lrow');
   const linkText = await page.locator('.links').first().innerText();
   expect(/Finale Fassung[\s\S]*1 Download/.test(linkText) && /Karte[\s\S]*3 Downloads/.test(linkText), 'Links zählen Downloads', linkText.replace(/\s+/g, ' '));
+  // Passwortseite und Ordnerwechsel (nur Hash) zählen nicht, die Aufrufe des Admins auch nicht.
+  expect(/Finale Fassung[\s\S]*· 1 Aufruf, zuletzt/.test(linkText) && /Karte[\s\S]*· 1 Aufruf, zuletzt/.test(linkText),
+    'Links zählen Aufrufe', linkText.replace(/\s+/g, ' '));
   const shareRow = (title) => page.locator('.lrow', { has: page.locator('.lrow__name', { hasText: title }) });
   await shareRow('Finale Fassung').locator('[data-action=rename]').click();
   await page.locator('#dlg button', { hasText: 'Ändern' }).click();

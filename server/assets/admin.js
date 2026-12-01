@@ -768,9 +768,10 @@
       ? (link.items.length ? link.items.map((i) => i.name + (i.kind === 'folder' ? '/' : '')).join(', ') : 'nichts mehr freigegeben')
         + (link.missing ? ` · ${link.missing} im Papierkorb` : '')
       : `nach ${link.folder || 'Dateien'}`;
+    const views = `${link.views} ${link.views === 1 ? 'Aufruf' : 'Aufrufe'}${link.lastView ? `, zuletzt ${fmtDate(link.lastView)}` : ''}`;
     const stats = kind === 's'
-      ? `${fmtSize(link.size)} · ${link.downloads} ${link.downloads === 1 ? 'Download' : 'Downloads'}${link.lastDownload ? `, zuletzt ${fmtDate(link.lastDownload)}` : ''}`
-      : `${link.uploads} ${link.uploads === 1 ? 'Datei' : 'Dateien'} · ${fmtSize(link.bytes)}${link.limit ? ` von ${fmtSize(link.limit)}` : ''}${link.lastUpload ? `, zuletzt ${fmtDate(link.lastUpload)}` : ''}`;
+      ? `${fmtSize(link.size)} · ${views} · ${link.downloads} ${link.downloads === 1 ? 'Download' : 'Downloads'}${link.lastDownload ? `, zuletzt ${fmtDate(link.lastDownload)}` : ''}`
+      : `${views} · ${link.uploads} ${link.uploads === 1 ? 'Datei' : 'Dateien'} · ${fmtSize(link.bytes)}${link.limit ? ` von ${fmtSize(link.limit)}` : ''}${link.lastUpload ? `, zuletzt ${fmtDate(link.lastUpload)}` : ''}`;
     const acts = [
       { key: 'share', label: 'Link kopieren', fn: () => copyLink(link) },
       { key: 'external', label: 'Öffnen', fn: () => window.open(link.url, '_blank', 'noopener') },

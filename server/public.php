@@ -68,6 +68,7 @@ function public_page(string $kind, string $slug): never {
         $view = 'locked';
     } else {
         $view = LINK_KINDS[$kind];
+        link_count_view($kind, $row);
     }
     $link = $row;
     $info = match ($view) {

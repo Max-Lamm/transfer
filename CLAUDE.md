@@ -23,7 +23,7 @@ bash server/tests/e2e.sh      # Playwright gegen Fake-S3, erwartet "ALLES OK"
 - **Playwright** verliert Dateien mit Umlaut im Pfad, Testdaten in `e2e.sh` deshalb nur ASCII.
 - **Bunny S3 ist Public Preview.** Grenzen: 10.000 Stücke, Multipart-Sitzung 10 Tage, presigned höchstens 7 Tage.
 - **Links** (`shares.php`, `public.php`): Jeder Endpunkt unter `/s|u/<slug>/` prüft die Passwort-Freigabe, nicht nur die Seite. Erreichbar ist ein Knoten nur über `share_resolve()` (freigegebener Vorfahr, nichts im Papierkorb). Uploads der Upload-Seite laufen mit `source = request:<id>`, `upload_get()` trennt sie von den Admin-Uploads.
-- **Neue Tabellen** entstehen über `CREATE TABLE IF NOT EXISTS` in `DB_SCHEMA` beim ersten Zugriff. Neue Spalten an bestehenden Tabellen bräuchten eine eigene Migration.
+- **Neue Tabellen** entstehen über `CREATE TABLE IF NOT EXISTS` in `DB_SCHEMA` beim ersten Zugriff. Neue Spalten an bestehenden Tabellen gehören zusätzlich in `DB_ADDED_COLUMNS` (`db.php`), `db_migrate()` ergänzt sie per `ALTER TABLE`.
 - `S3_SCHEME` in der Config gibt es nur für die Tests (http gegen Fake-S3).
 
 ## Workflow

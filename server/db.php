@@ -85,6 +85,8 @@ CREATE TABLE IF NOT EXISTS shares (
     revoked_at       TEXT,
     download_count   INTEGER NOT NULL DEFAULT 0,
     last_download_at TEXT,
+    view_count       INTEGER NOT NULL DEFAULT 0,
+    last_view_at     TEXT,
     created_at       TEXT NOT NULL
 );
 CREATE TABLE IF NOT EXISTS share_items (
@@ -108,6 +110,8 @@ CREATE TABLE IF NOT EXISTS requests (
     upload_count     INTEGER NOT NULL DEFAULT 0,
     upload_bytes     INTEGER NOT NULL DEFAULT 0,
     last_upload_at   TEXT,
+    view_count       INTEGER NOT NULL DEFAULT 0,
+    last_view_at     TEXT,
     created_at       TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS requests_folder ON requests(folder_id);
@@ -139,8 +143,33 @@ function db(): SQLite3 {
         $conn->exec('PRAGMA journal_mode = WAL;');
         $conn->exec('PRAGMA foreign_keys = ON;');
         $conn->exec(DB_SCHEMA);
+        db_migrate($conn);
     }
     return $conn;
+}
+
+/**
+ * Spalten, die nach dem ersten Deploy dazukamen. CREATE TABLE IF NOT EXISTS
+ * ergänzt sie in einer bestehenden Datenbank nicht, deshalb hier per ALTER.
+ */
+const DB_ADDED_COLUMNS = [
+    'shares'   => ['view_count' => 'INTEGER NOT NULL DEFAULT 0', 'last_view_at' => 'TEXT'],
+    'requests' => ['view_count' => 'INTEGER NOT NULL DEFAULT 0', 'last_view_at' => 'TEXT'],
+];
+
+function db_migrate(SQLite3 $conn): void {
+    foreach (DB_ADDED_COLUMNS as $table => $cols) {
+        $have = [];
+        $res = $conn->query("PRAGMA table_info($table)");
+        while ($row = $res->fetchArray(SQLITE3_ASSOC)) {
+            $have[$row['name']] = true;
+        }
+        foreach ($cols as $name => $def) {
+            if (!isset($have[$name])) {
+                $conn->exec("ALTER TABLE $table ADD COLUMN $name $def");
+            }
+        }
+    }
 }
 
 function db_bind(SQLite3Stmt $stmt, array $params): SQLite3Stmt {

@@ -132,7 +132,22 @@ function link_public_common(array $row, string $kind): array {
         'expiresDay'=> expiry_to_date($row['expires_at']),
         'state'     => link_state($row),
         'created'   => $row['created_at'],
+        'views'     => (int)$row['view_count'],
+        'lastView'  => $row['last_view_at'],
     ];
+}
+
+/**
+ * Zählt einen Aufruf der Kundenseite. Jedes Neuladen zählt mit, es sind
+ * Aufrufe, keine Personen. Die Passwortseite zählt nicht, der Admin auch nicht.
+ */
+function link_count_view(string $kind, array $row): void {
+    if (is_admin()) {
+        return;
+    }
+    $table = $kind === 's' ? 'shares' : 'requests';
+    db_run("UPDATE $table SET view_count = view_count + 1, last_view_at = :t WHERE id = :id",
+        [':t' => now_iso(), ':id' => (int)$row['id']]);
 }
 
 /* ============================================================

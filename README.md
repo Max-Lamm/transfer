@@ -57,8 +57,10 @@ Ordner, ihre Uploads laufen getrennt von denen der Verwaltung (`source`
 Beide Arten: 16 Zeichen langer Zufalls-Slug, optional Passwort, Ablaufdatum
 (Ende des Tages, Berliner Zeit), beenden und wieder aktivieren. Das Passwort
 gilt pro Browser-Sitzung. Ein neues Passwort meldet alle ab, die das alte
-eingegeben hatten. Gezählt werden Downloads bzw. hochgeladene Dateien und
-Menge, mit Zeitpunkt, ohne IP. Eine Upload-Seite kann eine Höchstmenge
+eingegeben hatten. Gezählt werden Aufrufe der Seite, Downloads bzw.
+hochgeladene Dateien und Menge, jeweils mit letztem Zeitpunkt, ohne IP und
+ohne Cookie. Ein Aufruf zählt erst nach dem Passwort, jedes Neuladen zählt
+mit, Aufrufe des eingeloggten Admins zählen nicht. Eine Upload-Seite kann eine Höchstmenge
 haben. Läuft der Link während eines Uploads ab, darf dieser noch fertig
 werden.
 

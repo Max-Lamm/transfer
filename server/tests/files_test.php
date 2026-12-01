@@ -13,6 +13,10 @@ file_put_contents("$tmp/config.php", '<?php return ' . var_export([
     'CDN_HOST' => 'dl', 'CDN_TOKEN_KEY' => 'k', 'TRASH_DAYS' => 30,
 ], true) . ';');
 putenv("TRANSFER_CONFIG=$tmp/config.php");
+// is_admin() startet eine Session. Im CLI muss das vor der ersten Ausgabe passieren.
+ini_set('session.use_cookies', '0');
+session_save_path($tmp);
+session_start();
 
 require __DIR__ . '/../core.php';
 require __DIR__ . '/../db.php';
@@ -190,6 +194,15 @@ throws('Nachbardatei nicht erreichbar', 404, fn() => share_download($sRow, $f2['
 throws('fremde Datei nicht erreichbar', 404, fn() => share_download($sRow, $other['id']));
 check('Download liefert CDN-URL mit Namen', true, str_contains(share_download($sRow, $f1['id']), 'dl=film.mp4'));
 check('Download gezählt', 1, share_public(share_get((int)$sRow['id']))['downloads']);
+check('neuer Link: keine Aufrufe', [0, null], [share_public($sRow)['views'], share_public($sRow)['lastView']]);
+link_count_view('s', $sRow);
+link_count_view('s', $sRow);
+$sPub = share_public(share_get((int)$sRow['id']));
+check('Aufrufe gezählt, mit Zeitpunkt', [2, true], [$sPub['views'], $sPub['lastView'] !== null]);
+$_SESSION['admin'] = true;
+link_count_view('s', $sRow);
+unset($_SESSION['admin']);
+check('Admin zählt nicht', 2, share_public(share_get((int)$sRow['id']))['views']);
 
 $multi = share_create([$final, $raw], ['title' => 'Lieferung', 'expires' => '2099-12-31', 'password' => 'geheim']);
 $mRow  = share_by_slug($multi['slug']);
@@ -256,6 +269,8 @@ throws('über der Grenze: abgelehnt, bevor Bunny gefragt wird', 413, fn() => req
 request_count_upload($rRow, 1500);
 $rRow = request_get((int)$rRow['id']);
 check('Uploads gezählt', [1, 1500], [request_public($rRow)['uploads'], request_public($rRow)['bytes']]);
+link_count_view('u', $rRow);
+check('Upload-Seite: Aufruf gezählt', 1, request_public(request_get((int)$rRow['id']))['views']);
 throws('Rest reicht nicht', 413, fn() => request_upload_start($rRow, 'b.mov', 501, 'video/mp4', 1));
 db_run("INSERT INTO uploads (key, upload_id, parent_id, rel_path, size, mime, part_size, fingerprint, source, created_at)
         VALUES ('f/x/y', 'u', :p, 'y', 400, 'video/mp4', 16, 'fp', :s, 't')", [':p' => $inbox, ':s' => request_source($rRow)]);

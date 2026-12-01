@@ -167,9 +167,9 @@ verwirft Uploads, die seit 9 Tagen offen sind (Bunny verwirft sie nach 10).
 Vorher sichert der Cronjob die Datenbank. Ein Fehler steht auf stderr, der
 Exit-Code ist 1, das Aufräumen läuft trotzdem.
 
-Sonst schreibt der Cronjob nur dann etwas, wenn Einträge im Papierkorb in den
-nächsten 3 Tagen endgültig gelöscht werden (`TRASH_WARN_DAYS` in `cron.php`).
-Cron schickt jede Ausgabe per Mail, wenn im Crontab `MAILTO=…` steht. Ohne
+Sonst schreibt der Cronjob nur dann etwas, wenn Einträge im Papierkorb in
+3 Tagen endgültig gelöscht werden (`TRASH_WARN_DAYS` in `cron.php`). Jeder
+Eintrag steht in genau einer Mail. Cron schickt jede Ausgabe per Mail, wenn im Crontab `MAILTO=…` steht. Ohne
 Ausgabe kommt keine Mail.
 
 ### Sicherung der Datenbank

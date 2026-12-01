@@ -7,7 +7,7 @@ declare(strict_types=1);
  *   - Dateien bei Bunny löschen, auf die keine Datei mehr zeigt
  *   - offene Uploads nach 9 Tagen verwerfen (Bunny verwirft sie nach 10)
  *
- * Ausgabe nur, wenn etwas im Papierkorb in den nächsten TRASH_WARN_DAYS Tagen
+ * Ausgabe nur, wenn etwas im Papierkorb in TRASH_WARN_DAYS Tagen
  * endgültig gelöscht wird, oder bei einem Fehler (stderr). Cron schickt jede
  * Ausgabe per MAILTO, ohne Ausgabe kommt keine Mail.
  */
@@ -38,11 +38,16 @@ files_gc_blobs('s3_delete', 5000);
 uploads_expire(9);
 
 const TRASH_WARN_DAYS = 3;
-$limit = time() + TRASH_WARN_DAYS * 86400;
-$soon  = array_filter(trash_list(), fn($n) => strtotime($n['purgeAt']) <= $limit);
+// Nur das 24-Stunden-Fenster genau TRASH_WARN_DAYS Tage vor dem Löschen. So steht
+// jeder Eintrag in genau einer Mail. Auf die volle Stunde gerundet, damit die
+// Fenster der Nächte (Cron immer zur selben Minute) lückenlos aneinander liegen.
+$hour    = intdiv(time(), 3600) * 3600;
+$winFrom = $hour + (TRASH_WARN_DAYS - 1) * 86400;
+$winTo   = $hour + TRASH_WARN_DAYS * 86400;
+$soon    = array_filter(trash_list(), fn($n) => strtotime($n['purgeAt']) > $winFrom && strtotime($n['purgeAt']) <= $winTo);
 if ($soon) {
     echo 'Transfer: ', count($soon) === 1 ? '1 Eintrag im Papierkorb wird' : count($soon) . ' Einträge im Papierkorb werden',
-        ' in den nächsten ', TRASH_WARN_DAYS, " Tagen endgültig gelöscht.\n\n";
+        ' in ', TRASH_WARN_DAYS, " Tagen endgültig gelöscht.\n\n";
     foreach (array_reverse($soon) as $n) {
         $from = $n['from'] === '' ? '' : ' (aus ' . $n['from'] . ')';
         echo '- ', $n['kind'] === 'folder' ? 'Ordner' : 'Datei', ' „', $n['name'], '“', $from,

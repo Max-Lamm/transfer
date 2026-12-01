@@ -7,10 +7,12 @@
 #
 set -euo pipefail
 
-HOST="${TRANSFER_HOST:-maxlamm@hernmann.uberspace.de}"
-TARGET="${TRANSFER_TARGET:-/var/www/virtual/maxlamm/html/transfer/}"
-
 cd "$(dirname "$0")"
+
+# Zugang zum Server steht in deploy.env (gitignoriert). Vorlage: deploy.env.sample.
+[[ -f deploy.env ]] && source deploy.env
+HOST="${TRANSFER_HOST:?TRANSFER_HOST fehlt, siehe deploy.env.sample}"
+TARGET="${TRANSFER_TARGET:?TRANSFER_TARGET fehlt, siehe deploy.env.sample}"
 
 DRY=""
 if [[ "${1:-}" == "--dry-run" ]]; then
@@ -26,4 +28,4 @@ rsync -av --delete $DRY \
   server/ "$HOST:$TARGET"
 
 echo
-echo "Fertig. https://transfer.maxlamm.de/probe"
+echo "Fertig. https://transfer.maxlamm.de/admin"

@@ -15,12 +15,12 @@ return [
 
     // SQLite-Datenbank, AUSSERHALB des DocumentRoots. Der Ordner wird bei
     // Bedarf angelegt.
-    'DB_PATH' => '/home/maxlamm/transfer-data/transfer.sqlite',
+    'DB_PATH' => '/home/<user>/transfer-data/transfer.sqlite',
 
     // Optional: nächtliche Sicherung der Datenbank (cron.php). Ohne Eintrag gilt
     // <Ordner von DB_PATH>/backups und 14 Generationen. BACKUP_TO_STORAGE legt
     // zusätzlich eine Kopie unter db/ in der Storage Zone ab.
-    'BACKUP_DIR'        => '/home/maxlamm/transfer-data/backups',
+    'BACKUP_DIR'        => '/home/<user>/transfer-data/backups',
     'BACKUP_KEEP'       => 14,
     'BACKUP_TO_STORAGE' => false,
 

@@ -8,3 +8,6 @@ server/config.php
 
 .DS_Store
 .claude/*
+
+# Server-Zugang für deploy.sh
+deploy.env

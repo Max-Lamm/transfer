@@ -4,8 +4,8 @@ File-Sharing für Footage und finale Videos unter <https://transfer.maxlamm.de>.
 Dateien liegen in Bunny Storage, Downloads laufen signiert über die Pull Zone
 `dl.maxlamm.de`. Seite und Datenbank liegen auf dem Uberspace.
 
-Stand: **Schritt 3.** Dateiverwaltung unter `/admin`, Links zum
-Herunterladen (`/s/…`) und Upload-Seiten für Externe (`/u/…`).
+Dateiverwaltung unter `/admin`, Links zum Herunterladen (`/s/…`) und
+Upload-Seiten für Externe (`/u/…`).
 
 ## Architektur
 
@@ -90,10 +90,11 @@ server/
   previews.php       Vorschaubilder annehmen, ablegen, an Listen hängen
   admin.php          Admin-Endpunkte
   public.php         Kundenseiten /s/… und /u/…: Passwort, Liste, Download, Upload
+  totp.php           Zweiter Faktor (TOTP)
   cron.php           nächtliche Sicherung und Aufräumen (nur CLI)
   backup.php         Sicherung der SQLite-Datenbank, Rotation, optional Kopie nach db/
   views/admin.php, views/public.php, views/footer.php (wie auf maxlamm.de)
-  assets/            admin.js, uploader.js, public.js, login.js, style.css, Schriften, Logo
+  assets/            admin.js, uploader.js, public.js, login.js, style.css, base.css, Schriften, Logo
   .htaccess
   config.sample.php
   tests/
@@ -102,8 +103,19 @@ server/
     fake_s3.php      Fake-Bunny für den Browser-Test, prüft jede Signatur nach
     e2e.sh, e2e.js   Playwright: Ordner-Upload, Pause/Reload/Fortsetzen, Drag & Drop, Papierkorb,
                      Teilen mit Passwort, Kundenseite, Upload-Seite mit Grenze
-deploy.sh
+deploy.sh            Upload zum Server, Zugang aus deploy.env
+deploy.env.sample    Vorlage für deploy.env (gitignoriert)
+totp-secret.php      Schlüssel für den zweiten Faktor erzeugen
+LICENSE              MIT
 ```
+
+## Sicherheit
+
+- Admin-Login mit Passwort und optional einem zweiten Faktor (siehe unten).
+- Sperre: 10 Fehlversuche in 15 Minuten pro IP, beim Admin-Login und beim
+  Passwort eines Links.
+- Scharfe Content-Security-Policy aus `csp_header()` in `server/core.php`.
+  Zum Testen neuer Quellen `CSP_REPORT_ONLY` in `server/index.php` auf `true`.
 
 ## Tests
 
@@ -119,8 +131,8 @@ bash server/tests/e2e.sh      # braucht Playwright mit Chromium
 
 ```sh
 uberspace web domain add transfer.maxlamm.de
-mkdir -p /var/www/virtual/maxlamm/html/transfer
-ln -s html/transfer /var/www/virtual/maxlamm/transfer.maxlamm.de
+mkdir -p /var/www/virtual/<user>/html/transfer
+ln -s html/transfer /var/www/virtual/<user>/transfer.maxlamm.de
 ```
 
 DNS: A- und AAAA-Einträge setzen, die `uberspace web domain add` ausgibt.
@@ -128,7 +140,7 @@ DNS: A- und AAAA-Einträge setzen, die `uberspace web domain add` ausgibt.
 Danach einmal `./deploy.sh`, dann auf dem Server:
 
 ```sh
-cd /var/www/virtual/maxlamm/html/transfer
+cd /var/www/virtual/<user>/html/transfer
 cp config.sample.php config.php
 chmod 600 config.php
 ```
@@ -137,7 +149,7 @@ In `config.php` eintragen:
 
 - `ADMIN_PASSWORD_HASH`: `php -r 'echo password_hash("…", PASSWORD_DEFAULT), "\n";'`
 - `SERVER_SECRET`: `openssl rand -hex 32`
-- `DB_PATH`: `/home/maxlamm/transfer-data/transfer.sqlite`, **außerhalb** von `html/`
+- `DB_PATH`: `/home/<user>/transfer-data/transfer.sqlite`, **außerhalb** von `html/`
 - `STORAGE_ZONE`: Name der Storage Zone
 - `STORAGE_PASSWORD`: Storage → Zone → Access → Password (das normale, nicht Read-only)
 - `CDN_TOKEN_KEY`: Pull Zone → Security → Token Authentication → Token Key
@@ -158,7 +170,7 @@ In `config.php` eintragen:
 `crontab -e` auf dem Uberspace, eine Zeile:
 
 ```
-17 4 * * * php /var/www/virtual/maxlamm/html/transfer/cron.php
+17 4 * * * php /var/www/virtual/<user>/html/transfer/cron.php
 ```
 
 Leert abgelaufenen Papierkorb, löscht verwaiste Dateien bei Bunny und
@@ -180,7 +192,7 @@ sichert `cron.php` die Datenbank jede Nacht vor dem Aufräumen:
 - `SQLite3::backup()`, keine Dateikopie (die Datenbank läuft im WAL-Modus).
 - Erst eine Temp-Datei, dann `PRAGMA integrity_check`, dann umbenennen in
   `transfer-YYYY-MM-DD.sqlite`. Eine kaputte Sicherung verdrängt keine gute.
-- Ordner `BACKUP_DIR`, Standard `/home/maxlamm/transfer-data/backups`
+- Ordner `BACKUP_DIR`, Standard `/home/<user>/transfer-data/backups`
   (neben der Datenbank, außerhalb von `html/`, `deploy.sh` fasst ihn nicht an).
   Rechte 0700 und 0600.
 - `BACKUP_KEEP` Generationen, Standard 14. Die Rotation löscht nur Dateien
@@ -193,8 +205,8 @@ sichert `cron.php` die Datenbank jede Nacht vor dem Aufräumen:
 Prüfen nach dem Deploy, auf dem Uberspace:
 
 ```
-php /var/www/virtual/maxlamm/html/transfer/cron.php; echo $?
-ls -la /home/maxlamm/transfer-data/backups
+php /var/www/virtual/<user>/html/transfer/cron.php; echo $?
+ls -la /home/<user>/transfer-data/backups
 ```
 
 Wiederherstellen:
@@ -221,6 +233,21 @@ Code gilt nur einmal.
 
 Ohne App kein Login. Dann per SSH `TOTP_SECRET` in `config.php` leeren.
 
+### Deploy
+
+Der Zugang zum Server steht in `deploy.env` (gitignoriert). Einmalig anlegen:
+
+```sh
+cp deploy.env.sample deploy.env   # TRANSFER_HOST und TRANSFER_TARGET eintragen
+```
+
+```sh
+./deploy.sh --dry-run    # zeigen, was passieren würde
+./deploy.sh
+```
+
+`config.php` auf dem Server fasst das Skript nicht an.
+
 ## Bedienung
 
 - **Hochladen:** Dateien oder ganze Ordner in die Liste ziehen, oder die
@@ -245,3 +272,7 @@ Ohne App kein Login. Dann per SSH `TOTP_SECRET` in `config.php` leeren.
 - **Links:** Übersicht aller Links mit Zählern. Kopieren, öffnen,
   bearbeiten, beenden, löschen. Löschen entfernt nur den Link, nie Dateien.
   Wird ein Ordner endgültig gelöscht, verschwinden seine Upload-Links mit.
+
+## Lizenz
+
+MIT, siehe `LICENSE`.
